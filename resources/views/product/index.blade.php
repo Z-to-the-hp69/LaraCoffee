@@ -32,14 +32,6 @@
             <a class="btn btn-primary" href="/product/add_product">Add Product</a>
         </div>
 
-        @if(($lowStockProducts ?? collect())->count() > 0 && $currentView !== 'archived')
-        <div class="alert low-stock-alert" role="alert">
-            <strong>Low stock alert (<= {{ $lowStockThreshold }}):</strong>
-            @foreach($lowStockProducts as $item)
-            <span class="me-2">{{ $item->product_name }} ({{ $item->stock }})</span>
-            @endforeach
-        </div>
-        @endif
         @else
         <div class="mb-5"></div>
         @endcan
@@ -51,18 +43,47 @@
                     <div class="mainflip">
                         <div class="frontside">
                             <div class="card">
-                                <div class="card-body text-center product-card-body">
-                                    <p><img class="img-fluid" src="{{ asset('storage/' . $row->image) }}" alt="Product Name"></p>
-                                    <h4 class="card-title product-card-title">
-                                        {{ $row->product_name }}
-                                        @if($row->is_archived)
-                                        <span class="stock-badge is-archived">Archived</span>
-                                        @elseif($row->stock <= ($lowStockThreshold ?? 5))
-                                        <span class="stock-badge is-low">Low Stock</span>
-                                        @endif
-                                    </h4>
-                                    <p class="card-text product-card-text">{{ $row->orientation }}</p>
-                                    <div class="btn btn-primary btn-sm product-card-trigger"><i class="fa fa-plus"></i></div>
+                                <div class="card-body text-center product-card-body product-front">
+                                    <div class="product-media">
+                                        <img class="img-fluid product-img" src="{{ asset('storage/' . $row->image) }}" alt="{{ $row->product_name }}">
+
+                                        <div class="product-badges">
+                                            @if($row->is_archived)
+                                            <span class="badge-pill badge-archived">Archived</span>
+                                            @elseif($row->stock <= ($lowStockThreshold ?? 5))
+                                            <span class="badge-pill badge-low">Low stock</span>
+                                            @else
+                                            <span class="badge-pill badge-ok">In stock</span>
+                                            @endif
+
+                                            @if($row->discount > 0)
+                                            <span class="badge-pill badge-sale">{{ $row->discount }}% off</span>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div class="product-front-body">
+                                        <h4 class="card-title product-card-title">{{ $row->product_name }}</h4>
+
+                                        <p class="card-text product-card-text">{{ $row->orientation }}</p>
+
+                                        @php
+                                        $finalPrice = $row->discount > 0 ? ((100 - $row->discount)/100) * $row->price : $row->price;
+                                        @endphp
+
+                                        <div class="product-front-meta product-front-meta-single">
+                                            <div class="meta-item">
+                                                <span class="meta-label">Price</span>
+                                                <div class="meta-value">
+                                                    <strong>Ks {{ number_format($finalPrice, 0) }}</strong>
+                                                    @if($row->discount > 0)
+                                                    <span class="old">Ks {{ number_format($row->price, 0) }}</span>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -70,31 +91,61 @@
                             <div class="card">
                                 <div class="card-body text-center product-card-body product-card-back-body">
                                     <h4 class="card-title product-card-title">{{ $row->product_name }}</h4>
-                                    <p class="card-text">Stock: {{ $row->stock }} unit</p>
+                                    <div class="product-back-quickstats">
+                                        <div class="quickstats-top">
+                                            @if($row->is_archived)
+                                            <span class="quick-pill is-archived">Archived</span>
+                                            @elseif($row->stock <= ($lowStockThreshold ?? 5))
+                                            <span class="quick-pill is-low">Low stock</span>
+                                            @else
+                                            <span class="quick-pill is-ok">Ready</span>
+                                            @endif
+                                        </div>
 
-                                    <button data-id="{{ $row->id }}" class="btn btn-primary btn-sm detail">Detail</button>
+                                        <div class="quickstats-grid">
+                                            <div class="quickstats-item">
+                                                <span class="quickstats-label">Stock</span>
+                                                <strong class="quickstats-value">{{ number_format($row->stock) }} unit</strong>
+                                            </div>
+                                            <div class="quickstats-item">
+                                                <span class="quickstats-label">Price</span>
+                                                <strong class="quickstats-value">Ks {{ number_format($finalPrice, 0) }}</strong>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                    <a href="/review/product/{{ $row->id }}"><button class="btn btn-primary btn-sm ubah">Review</button></a>
+                                    <div class="product-back-actions">
+                                        <button data-id="{{ $row->id }}" class="btn btn-outline-secondary btn-sm detail">Detail</button>
+
+                                        <a href="/review/product/{{ $row->id }}" class="btn btn-outline-secondary btn-sm">Review</a>
+
+                                        @can('create_order',App\Models\Order::class)
+                                        @if(!$row->is_archived && $row->stock > 0)
+                                        <a href="/order/make_order/{{ $row->id }}" class="btn btn-primary btn-sm">Buy</a>
+                                        @else
+                                        <button class="btn btn-primary btn-sm" disabled>Buy</button>
+                                        @endif
+                                        @endcan
+                                    </div>
 
                                     @can('edit_product',App\Models\Product::class)
-                                    <a href="/product/edit_product/{{ $row->id }}"><button class="btn btn-primary btn-sm ubah">Edit</button></a>
+                                    <div class="product-back-admin">
+                                        <a href="/product/edit_product/{{ $row->id }}" class="btn btn-light btn-sm">Edit</a>
 
-                                    @if(!$row->is_archived)
-                                    <form action="/product/archive/{{ $row->id }}" method="post" class="d-inline">
-                                        @csrf
-                                        <button class="btn btn-primary btn-sm ubah">Archive</button>
-                                    </form>
-                                    @else
-                                    <form action="/product/restore/{{ $row->id }}" method="post" class="d-inline">
-                                        @csrf
-                                        <button class="btn btn-primary btn-sm ubah">Restore</button>
-                                    </form>
-                                    @endif
+                                        @if(!$row->is_archived)
+                                        <form action="/product/archive/{{ $row->id }}" method="post" class="d-inline">
+                                            @csrf
+                                            <button class="btn btn-light btn-sm">Archive</button>
+                                        </form>
+                                        @else
+                                        <form action="/product/restore/{{ $row->id }}" method="post" class="d-inline">
+                                            @csrf
+                                            <button class="btn btn-light btn-sm">Restore</button>
+                                        </form>
+                                        @endif
+                                    </div>
                                     @endcan
 
-                                    @can('create_order',App\Models\Order::class)
-                                    <a href="/order/make_order/{{ $row->id }}"><button class="btn btn-primary btn-sm ubah">Buy</button></a>
-                                    @endcan
                                 </div>
                             </div>
                         </div>

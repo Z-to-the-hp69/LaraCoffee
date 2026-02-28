@@ -67,7 +67,7 @@ class ProductController extends Controller
         if (!isset($validatedData["image"])) {
             $validatedData["image"] = env("IMAGE_PRODUCT");
         } else {
-            $validatedData["image"] = $request->file("image")->store("product");
+            $validatedData["image"] = $request->file("image")->store("product", "public");
         }
 
         try {
@@ -127,10 +127,11 @@ class ProductController extends Controller
         try {
             if ($request->file("image")) {
                 if ($request->oldImage != env("IMAGE_PRODUCT")) {
-                    Storage::delete($request->oldImage);
+                    Storage::disk("public")->delete($request->oldImage);
+                    Storage::disk("local")->delete($request->oldImage);
                 }
 
-                $validatedData["image"] = $request->file("image")->store("product");
+                $validatedData["image"] = $request->file("image")->store("product", "public");
             }
 
             $oldValues = $product->only(['product_name', 'stock', 'price', 'discount', 'is_archived']);

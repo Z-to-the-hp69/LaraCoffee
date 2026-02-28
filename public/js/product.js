@@ -1,6 +1,6 @@
 import { previewImage } from "/js/image_preview.js";
 
-$("button.detail").click(function (event) {
+$(document).on("click", "button.detail", function (event) {
     var id = $(this).attr("data-id");
     setVisible("#loading", true);
 
