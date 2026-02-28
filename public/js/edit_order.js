@@ -110,12 +110,11 @@ $("#province").on("change", function (e) {
     e.preventDefault();
     var option = $("option:selected", this).val();
     $("#city option:gt(0)").remove();
-    $("#kurir").val("");
 
-    if (option === "") {
-        alert("null");
+    if (option === "0") {
         $("#city").prop("disabled", true);
-        $("#kurir").prop("disabled", true);
+        $("#shipping_address").val("");
+        refresh_data({ shipping: 0, total: sub_total || 0 });
     } else {
         $("#city").prop("disabled", false);
         getCity(option);
@@ -123,11 +122,8 @@ $("#province").on("change", function (e) {
 });
 
 var currentCity = "0";
-$("#city").on("click", function (e) {
-    console.log("hehe" + $(this).val());
-    console.log("hehe" + currentCity);
+$("#city").on("change", function (e) {
     if ($(this).val() != currentCity) {
-        console.log("jalanninh");
         currentCity = $(this).val();
         setCity();
     }
@@ -136,6 +132,12 @@ $("#city").on("click", function (e) {
 function setCity() {
     destinasi = $("#city").val();
     quantity = $("#quantity").val();
+
+    if (destinasi === "0") {
+        $("#shipping_address").val("");
+        refresh_data({ shipping: 0, total: sub_total || 0 });
+        return;
+    }
 
     setOngkir({
         destination: destinasi,
@@ -148,13 +150,17 @@ function getCity(province_id) {
 
     $.getJSON("/shipping/city/" + province_id, function (data) {
         $.each(data, function (i, field) {
+            const zoneSuffix = field.zone ? ` (Zone ${field.zone})` : "";
             op.append(
                 '<option value="' +
                     field.city_id +
+                    '" data-city-name="' +
+                    field.city_name +
                     '">' +
                     field.type +
                     " " +
                     field.city_name +
+                    zoneSuffix +
                     "</option>"
             );
         });
@@ -162,10 +168,10 @@ function getCity(province_id) {
 }
 
 function setOngkir({
-    origin = 42, // banyuwangi
+    origin = 0,
     destination,
     quantity,
-    courier = "jne",
+    courier = "local",
 }) {
     if (quantity == 0) {
         refresh_data({
@@ -181,7 +187,6 @@ function setOngkir({
 
     setVisible("#transaction", false);
     setVisible("#loading_transaction", true);
-    console.log("jalan dahal");
 
     $.ajax({
         url: `/shipping/cost/${origin}/${destination}/${quantity}/${courier}`,
@@ -190,8 +195,9 @@ function setOngkir({
         success: function (data) {
             var city = $("#city option:selected");
             var province = $("#province option:selected");
-            $("#shipping_address").val(city.html() + ", " + province.html());
-            shipping = data[0]["costs"][0]["cost"][0]["value"];
+            var cityName = city.attr("data-city-name") || city.text();
+            $("#shipping_address").val(cityName + ", " + province.text());
+            shipping = parseInt(data.shipping_cost || 0);
             total = sub_total + shipping;
             refresh_data({
                 shipping: shipping,
@@ -201,7 +207,11 @@ function setOngkir({
 
             setVisible("#transaction", true);
             setVisible("#loading_transaction", false);
-            console.log("end");
+        },
+        error: function () {
+            setVisible("#transaction", true);
+            setVisible("#loading_transaction", false);
+            refresh_data({ shipping: 0, total: sub_total || 0 });
         },
     });
 }

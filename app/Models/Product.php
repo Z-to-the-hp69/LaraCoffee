@@ -12,6 +12,11 @@ class Product extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_archived' => 'boolean',
+        'archived_at' => 'datetime',
+    ];
+
     public function order()
     {
         return $this->hasMany(Order::class);

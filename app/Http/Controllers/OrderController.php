@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Auth\Events\Failed;
-use Illuminate\Support\Facades\{Auth, Storage, Validator};
-use App\Models\{Order, Status, Product, Role, Transaction, User};
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\{Auth, DB, Storage, Validator};
+use App\Models\{Order, Region, Status, Product, Role, Transaction, User, DeliveryZone};
 
 class OrderController extends Controller
 {
@@ -13,19 +14,46 @@ class OrderController extends Controller
     {
         $title = "Make Order";
         $product = $product;
+        $couponValueMmk = max(appSettingInt('coupon_value_mmk', 1000), 0);
 
-        return view("/order/make_order", compact("title", "product"));
+        return view("/order/make_order", compact("title", "product", "couponValueMmk"));
     }
 
 
     public function makeOrderPost(Request $request, Product $product)
     {
+        $yangonRegionId = Region::where('name', 'Yangon')->value('id');
+
         $rules = [
             'address' => 'required|max:255',
             'payment_method' => 'required|numeric',
             'quantity' => 'required|numeric|gt:0|lte:' . $product->stock,
-            'province' => 'required|numeric|gt:0',
-            'city' => 'required|numeric|gt:0',
+            'province' => [
+                'required',
+                'integer',
+                Rule::exists('regions', 'id'),
+                function ($attribute, $value, $fail) use ($yangonRegionId) {
+                    if (!$yangonRegionId || (int)$value !== (int)$yangonRegionId) {
+                        $fail('We currently deliver only in Yangon.');
+                    }
+                },
+            ],
+            'city' => [
+                'required',
+                'integer',
+                Rule::exists('townships', 'id')->where(function ($query) use ($yangonRegionId) {
+                    $query->where('region_id', $yangonRegionId);
+                }),
+                function ($attribute, $value, $fail) {
+                    $hasRealZone = DeliveryZone::where('township_id', (int) $value)
+                        ->where('source', 'osrm_nominatim')
+                        ->exists();
+
+                    if (!$hasRealZone) {
+                        $fail('Selected township is currently unavailable for delivery.');
+                    }
+                },
+            ],
             'total_price' => 'required|gt:0',
             'shipping_address' => 'required',
             'coupon_used' => 'required|gte:0'
@@ -34,8 +62,10 @@ class OrderController extends Controller
 
         $message = [
             'payment_method.required' => 'Please select the payment method',
-            'province.gt' => 'Please select the province',
-            'city.gt' => 'Please select the city',
+            'province.gt' => 'Please select the state/region',
+            'city.gt' => 'Please select the township',
+            'city.exists' => 'Selected township is not in Yangon service area.',
+            'city.required' => 'Please select the township',
             'quantity.lte' => 'sorry the current available stock is ' . $product->stock,
         ];
 
@@ -46,31 +76,103 @@ class OrderController extends Controller
 
         $validatedData = $request->validate($rules, $message);
 
+        $couponUsed = (int) $validatedData['coupon_used'];
+        $quantity = (int) $validatedData['quantity'];
+        $couponValueMmk = max(appSettingInt('coupon_value_mmk', 1000), 0);
+        $unitPrice = (int) round(((100 - (int) $product->discount) / 100) * (int) $product->price);
+        $itemSubtotal = $unitPrice * $quantity;
+
+        $shippingZone = DeliveryZone::query()
+            ->where('township_id', (int) $validatedData['city'])
+            ->where('source', 'osrm_nominatim')
+            ->whereHas('township', function ($query) use ($yangonRegionId) {
+                $query->where('region_id', $yangonRegionId);
+            })
+            ->first();
+
+        if (!$shippingZone) {
+            myFlasherBuilder(message: "Selected township is currently unavailable for delivery.", failed: true);
+            return back()->withInput();
+        }
+
+        $shippingCost = (int) $shippingZone->base_fee + ((int) $shippingZone->fee_per_item * $quantity);
+
+        if ($couponValueMmk <= 0 && $couponUsed > 0) {
+            myFlasherBuilder(message: "Coupon discount is currently disabled.", failed: true);
+            return back()->withInput();
+        }
+
+        $authUserId = auth()->id();
+        $user = User::find($authUserId);
+        if (!$user) {
+            myFlasherBuilder(message: "User not found.", failed: true);
+            return back()->withInput();
+        }
+
+        if ($couponUsed > (int) $user->coupon) {
+            myFlasherBuilder(message: "Coupon used exceeds your available coupon.", failed: true);
+            return back()->withInput();
+        }
+
+        $maxCouponBySubtotal = $couponValueMmk > 0 ? intdiv($itemSubtotal, $couponValueMmk) : 0;
+        if ($couponUsed > $maxCouponBySubtotal) {
+            myFlasherBuilder(message: "Coupon used exceeds the allowable discount for this order.", failed: true);
+            return back()->withInput();
+        }
+
+        $couponDiscount = $couponUsed * $couponValueMmk;
+        $expectedTotal = max($itemSubtotal - $couponDiscount, 0) + $shippingCost;
+        $submittedTotal = (int) $validatedData['total_price'];
+        if ($submittedTotal !== $expectedTotal) {
+            myFlasherBuilder(message: "Order total mismatch. Please review your order and try again.", failed: true);
+            return back()->withInput();
+        }
+
         try {
-            $data = [
-                "product_id" => $product->id,
-                "user_id" => auth()->user()->id,
-                "quantity" => $validatedData["quantity"],
-                "address" => $validatedData["address"],
-                "shipping_address" => $validatedData["shipping_address"],
-                "total_price" => $validatedData["total_price"],
-                "payment_id" => $validatedData["payment_method"],
-                "note_id" => ($validatedData["payment_method"] == 1) ? 2 : 1,
-                "status_id" => 2,
-                "transaction_doc" => ($validatedData["payment_method"] == 1) ? env("IMAGE_PROOF") : null,
-                "is_done" => 0,
-                "coupon_used" => $validatedData["coupon_used"]
-            ];
+            DB::transaction(function () use ($validatedData, $product, $authUserId, $couponUsed, $expectedTotal) {
+                $lockedUser = User::whereKey($authUserId)->lockForUpdate()->first();
+                if (!$lockedUser) {
+                    throw new \RuntimeException("User not found while placing order.");
+                }
 
-            if ($validatedData["payment_method"] == 1) {
-                $data['bank_id'] = $validatedData["bank_id"];
-            }
+                if ($couponUsed > (int) $lockedUser->coupon) {
+                    throw new \RuntimeException("Coupon used exceeds available coupon.");
+                }
 
-            Order::create($data);
+                $data = [
+                    "product_id" => $product->id,
+                    "user_id" => $authUserId,
+                    "quantity" => $validatedData["quantity"],
+                    "address" => $validatedData["address"],
+                    "shipping_address" => $validatedData["shipping_address"],
+                    "total_price" => $expectedTotal,
+                    "payment_id" => $validatedData["payment_method"],
+                    "note_id" => ($validatedData["payment_method"] == 1) ? 2 : 1,
+                    "status_id" => 2,
+                    "transaction_doc" => ($validatedData["payment_method"] == 1) ? env("IMAGE_PROOF") : null,
+                    "is_done" => 0,
+                    "coupon_used" => $couponUsed,
+                ];
+
+                if ($validatedData["payment_method"] == 1) {
+                    $data['bank_id'] = $validatedData["bank_id"];
+                }
+
+                if ($couponUsed > 0) {
+                    $lockedUser->coupon = (int) $lockedUser->coupon - $couponUsed;
+                    $lockedUser->save();
+                }
+
+                Order::create($data);
+            });
+
             $message = "Orders has been created!";
 
             myFlasherBuilder(message: $message, success: true);
             return redirect("/order/order_data");
+        } catch (\RuntimeException $exception) {
+            myFlasherBuilder(message: $exception->getMessage(), failed: true);
+            return back()->withInput();
         } catch (\Illuminate\Database\QueryException $exception) {
             return abort(500);
         }
@@ -80,6 +182,7 @@ class OrderController extends Controller
     public function orderData()
     {
         $title = "Order Data";
+        $activeStatus = null;
         if (auth()->user()->role_id == Role::ADMIN_ID) {
             $orders = Order::with("bank", "note", "payment", "user", "status", "product")->where(["is_done" => 0])->orderBy("id", "ASC")->get();
         } else {
@@ -88,17 +191,35 @@ class OrderController extends Controller
         $status = Status::all();
 
 
-        return view("/order/order_data", compact("title", "orders", "status"));
+        return view("/order/order_data", compact("title", "orders", "status", "activeStatus"));
     }
 
 
     public function orderDataFilter(Request $request, $status_id)
     {
         $title = "Order Data";
-        $orders = Order::with("bank", "note", "payment", "user", "status", "product")->where("status_id", $status_id)->orderBy("id", "ASC")->get();
-        $status = Status::all();
+        $activeStatus = (int)$status_id;
 
-        return view("/order/order_data", compact("title", "orders", "status"));
+        if (auth()->user()->role_id == Role::ADMIN_ID) {
+            $orders = Order::with("bank", "note", "payment", "user", "status", "product")
+                ->where("status_id", $status_id)
+                ->where("is_done", 0)
+                ->orderBy("id", "ASC")
+                ->get();
+        } else {
+            $orders = Order::with("bank", "note", "payment", "user", "status", "product")
+                ->where("status_id", $status_id)
+                ->where("user_id", auth()->user()->id)
+                ->where("is_done", 0)
+                ->orderBy("id", "ASC")
+                ->get();
+        }
+
+        $status = Status::all();
+        $statusInfo = Status::find($status_id);
+        $is_filtered = $statusInfo ? $statusInfo->order_status : null;
+
+        return view("/order/order_data", compact("title", "orders", "status", "is_filtered", "activeStatus"));
     }
 
 
@@ -117,6 +238,14 @@ class OrderController extends Controller
             myFlasherBuilder(message: $message, failed: true);
             return redirect("/order/order_data");
         }
+
+        if ((int)$order->status_id !== 2) {
+            $message = "Cancel failed. Only pending orders can be canceled before admin approval.";
+
+            myFlasherBuilder(message: $message, failed: true);
+            return redirect("/order/order_data");
+        }
+
         $updated_data = [
             "status_id" => 5,
             "note_id" => 6,
@@ -135,6 +264,41 @@ class OrderController extends Controller
             myFlasherBuilder(message: $message, success: true);
             return redirect("/order/order_data");
         }
+    }
+
+
+    public function archiveOrder(Order $order)
+    {
+        if (auth()->user()->role_id != Role::ADMIN_ID) {
+            abort(403);
+        }
+
+        if ((int)$order->status_id !== 5) {
+            $message = "Archive failed. Only canceled orders can be archived.";
+            myFlasherBuilder(message: $message, failed: true);
+            return redirect("/order/order_data");
+        }
+
+        if ((int)$order->is_done === 1) {
+            $message = "Order is already archived.";
+            myFlasherBuilder(message: $message, failed: true);
+            return redirect("/order/order_data");
+        }
+
+        $order->is_done = 1;
+        $order->save();
+
+        auditLog(
+            action: "order.archive_canceled",
+            description: "Archived canceled order",
+            entityType: "Order",
+            entityId: $order->id,
+            meta: ["status_id" => $order->status_id]
+        );
+
+        $message = "Canceled order archived to history.";
+        myFlasherBuilder(message: $message, success: true);
+        return redirect("/order/order_data");
     }
 
 
@@ -198,6 +362,14 @@ class OrderController extends Controller
             $order->save();
 
             $this->couponBack($order);
+
+            auditLog(
+                action: "order.rejected_by_admin",
+                description: "Order rejected by admin",
+                entityType: "Order",
+                entityId: $order->id,
+                meta: ["refusal_reason" => $request->refusal_reason]
+            );
 
             $message = "Order rejected successfully!";
 
@@ -274,6 +446,18 @@ class OrderController extends Controller
             $product->save();
         }
 
+        auditLog(
+            action: "order.approved_by_admin",
+            description: "Order approved by admin",
+            entityType: "Order",
+            entityId: $order->id,
+            meta: [
+                "product_id" => $product->id,
+                "quantity" => $order->quantity,
+                "remaining_stock" => $product->stock,
+            ]
+        );
+
         $message = "Order approved successfully!";
         myFlasherBuilder(message: $message, success: true);
 
@@ -331,7 +515,19 @@ class OrderController extends Controller
         ];
 
         // add transactional data
-        Transaction::create($transactional_data);
+        $transaction = Transaction::create($transactional_data);
+
+        auditLog(
+            action: "order.ended_by_admin",
+            description: "Order completed by admin",
+            entityType: "Order",
+            entityId: $order->id,
+            meta: [
+                "user_id" => $order->user_id,
+                "points_added" => $point_rules[$product->id] * (int)$order->quantity,
+                "transaction_id" => $transaction->id,
+            ]
+        );
 
         $message = "Order has been ended by admin";
         myFlasherBuilder(message: $message, success: true);
@@ -343,6 +539,7 @@ class OrderController extends Controller
     public function orderHistory()
     {
         $title = "History Data";
+        $activeStatus = null;
         if (auth()->user()->role_id == Role::ADMIN_ID) {
             $orders = Order::with("bank", "note", "payment", "user", "status", "product")->where(["is_done" => 1])->orderBy("id", "ASC")->get();
         } else {
@@ -350,7 +547,7 @@ class OrderController extends Controller
         }
         $status = Status::all();
 
-        return view("/order/order_data", compact("title", "orders", "status"));
+        return view("/order/order_data", compact("title", "orders", "status", "activeStatus"));
     }
 
 
@@ -376,11 +573,15 @@ class OrderController extends Controller
         }
 
         if ($request->file("image_upload_proof")) {
-            if ($validator->validated()["old_image_proof"] != env("IMAGE_PROOF")) {
-                Storage::delete($validator->validated()["old_image_proof"]);
+            $oldProof = ltrim((string) $validator->validated()["old_image_proof"], "/");
+            $oldProof = preg_replace('/^storage\//', '', $oldProof);
+
+            if ($oldProof != env("IMAGE_PROOF")) {
+                Storage::disk("public")->delete($oldProof);
+                Storage::disk("local")->delete($oldProof);
             }
 
-            $new_image = $request->file("image_upload_proof")->store("proof");
+            $new_image = $request->file("image_upload_proof")->store("proof", "public");
         }
 
         $order->transaction_doc = $new_image;
@@ -411,11 +612,37 @@ class OrderController extends Controller
 
     public function editOrderPost(Request $request, Order $order)
     {
+        $yangonRegionId = Region::where('name', 'Yangon')->value('id');
+
         $rules = [
             'address' => 'required|max:255',
             'quantity' => 'required|numeric|gt:0|lte:' . $order->product->stock,
-            'province' => 'required|numeric|gt:0',
-            'city' => 'required|numeric|gt:0',
+            'province' => [
+                'required',
+                'integer',
+                Rule::exists('regions', 'id'),
+                function ($attribute, $value, $fail) use ($yangonRegionId) {
+                    if (!$yangonRegionId || (int)$value !== (int)$yangonRegionId) {
+                        $fail('We currently deliver only in Yangon.');
+                    }
+                },
+            ],
+            'city' => [
+                'required',
+                'integer',
+                Rule::exists('townships', 'id')->where(function ($query) use ($yangonRegionId) {
+                    $query->where('region_id', $yangonRegionId);
+                }),
+                function ($attribute, $value, $fail) {
+                    $hasRealZone = DeliveryZone::where('township_id', (int) $value)
+                        ->where('source', 'osrm_nominatim')
+                        ->exists();
+
+                    if (!$hasRealZone) {
+                        $fail('Selected township is currently unavailable for delivery.');
+                    }
+                },
+            ],
             'total_price' => 'required|gt:0',
             'shipping_address' => 'required',
             'coupon_used' => 'required|gte:0'
@@ -425,6 +652,7 @@ class OrderController extends Controller
         $message = [
             'province.gt' => 'Please select the province',
             'city.gt' => 'Please select the city',
+            'city.exists' => 'Selected township is not in Yangon service area.',
             'quantity.lte' => 'sorry the current available stock is ' . $order->product->stock,
         ];
 
@@ -436,10 +664,11 @@ class OrderController extends Controller
 
         if ($request->file("image_proof_edit")) {
             if ($order->transaction_doc != env("IMAGE_PROOF")) {
-                Storage::delete($order->transaction_doc);
+                Storage::disk("public")->delete($order->transaction_doc);
+                Storage::disk("local")->delete($order->transaction_doc);
             }
 
-            $validatedData["transaction_doc"] = $request->file("image_proof_edit")->store("proof");
+            $validatedData["transaction_doc"] = $request->file("image_proof_edit")->store("proof", "public");
         }
 
         $order->fill($validatedData);
@@ -464,7 +693,8 @@ class OrderController extends Controller
     public function deleteProof(Order $order)
     {
         if ($order->transaction_doc != env("IMAGE_PROOF")) {
-            Storage::delete($order->transaction_doc);
+            Storage::disk("public")->delete($order->transaction_doc);
+            Storage::disk("local")->delete($order->transaction_doc);
         }
 
         $order->transaction_doc = env("IMAGE_PROOF");

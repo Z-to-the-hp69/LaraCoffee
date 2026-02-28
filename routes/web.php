@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\{AuthController, HomeController, OrderController, PointController, ReviewController, ProductController, ProfileController, RajaOngkirController, TransactionController};
+use App\Http\Controllers\{AdminController, AuthController, HomeController, OrderController, PointController, ReviewController, ProductController, ProfileController, RajaOngkirController, TransactionController};
 
 /*
 |--------------------------------------------------------------------------
@@ -62,6 +62,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post("/product/add_product", "addProductPost")->can("add_product", App\Models\Product::class);
         Route::get("/product/edit_product/{product:id}", "editProductGet")->can("edit_product", App\Models\Product::class);
         Route::post("/product/edit_product/{product:id}", "editProductPost")->can("edit_product", App\Models\Product::class);
+        Route::post("/product/archive/{product:id}", "archiveProduct")->can("is_admin");
+        Route::post("/product/restore/{product:id}", "restoreProduct")->can("is_admin");
     });
 
     // Order
@@ -86,6 +88,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post("/order/reject_order/{order}/{product}", "rejectOrder")->can("reject_order", App\Models\Order::class);
         Route::post("/order/end_order/{order}/{product}", "endOrder")->can("end_order", App\Models\Order::class);
         Route::post("/order/approve_order/{order}/{product}", "approveOrder")->can("approve_order", App\Models\Order::class);
+        Route::post("/order/archive_order/{order}", "archiveOrder")->can("is_admin");
     });
 
     // Ongkir
@@ -112,6 +115,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post("/transaction/add_outcome", "addOutcomePost")->can("is_admin");
         Route::get("/transaction/edit_outcome/{transaction}", "editOutcomeGet")->can("is_admin");
         Route::post("/transaction/edit_outcome/{transaction}", "editOutcomePost")->can("is_admin");
+        Route::get("/transaction/report", "report")->can("is_admin");
+    });
+
+    // admin tools
+    Route::controller(AdminController::class)->middleware(['can:is_admin'])->group(function () {
+        Route::get("/admin/coupon-settings", "couponSettings");
+        Route::post("/admin/coupon-settings", "couponSettingsUpdate");
     });
 
     // point
@@ -134,20 +144,16 @@ Route::middleware(['auth'])->group(function () {
                 "now" => $now,
             ];
 
-            //disable ONLY_FULL_GROUP_BY
-            DB::statement("SET sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));");
             $array_result["data"] = DB::table("orders")
-                ->selectSub("count(*)", "sales_total")
-                ->selectSub("DATE_FORMAT(orders.updated_at, '%d')", "day")
-                ->selectSub("DATE_FORMAT(orders.updated_at, '%Y-%m-%d')", "date")
+                ->selectRaw("COUNT(*) AS sales_total")
+                ->selectRaw("DATE_FORMAT(orders.updated_at, '%d') AS day")
+                ->selectRaw("DATE_FORMAT(orders.updated_at, '%Y-%m-%d') AS date")
                 ->where("is_done", 1)
                 ->whereBetween(DB::raw("DATE_FORMAT(orders.updated_at, '%Y-%m-%d')"), ["$oneWeekAgo", $now])
-                ->groupByRaw("DATE_FORMAT(orders.updated_at, '%Y-%m-%d')")
+                ->groupByRaw("DATE_FORMAT(orders.updated_at, '%Y-%m-%d'), DATE_FORMAT(orders.updated_at, '%d')")
                 ->get();
-            //re-enable ONLY_FULL_GROUP_BY
-            DB::statement("SET sql_mode=(SELECT CONCAT(@@sql_mode, ',ONLY_FULL_GROUP_BY'));");
 
-            echo json_encode($array_result);
+            return response()->json($array_result);
         });
         // profits chart
         Route::get("/chart/profits_chart", function () {
@@ -158,18 +164,14 @@ Route::middleware(['auth'])->group(function () {
                 "now" => $now,
             ];
 
-            //disable ONLY_FULL_GROUP_BY
-            DB::statement("SET sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));");
             $array_result["data"] = DB::table("transactions")
-                ->selectSub("SUM(income) - SUM(outcome)", "profits")
-                ->selectSub("DATE_FORMAT(transactions.created_at, '%Y-%m')", "date")
+                ->selectRaw("COALESCE(SUM(income), 0) - COALESCE(SUM(outcome), 0) AS profits")
+                ->selectRaw("DATE_FORMAT(transactions.created_at, '%Y-%m') AS date")
                 ->whereBetween(DB::raw("DATE_FORMAT(transactions.created_at, '%Y-%m')"), ["$six_month_ago", $now])
                 ->groupByRaw("DATE_FORMAT(transactions.created_at, '%Y-%m')")
                 ->get();
-            //re-enable ONLY_FULL_GROUP_BY
-            DB::statement("SET sql_mode=(SELECT CONCAT(@@sql_mode, ',ONLY_FULL_GROUP_BY'));");
 
-            echo json_encode($array_result);
+            return response()->json($array_result);
         });
     });
 

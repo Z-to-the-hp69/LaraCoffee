@@ -10,33 +10,36 @@ $("button.detail").click(function (event) {
         dataType: "json",
         success: function (res) {
             $("#modal-image").attr("src", "/storage/" + res["image"]);
-            $(".text-uppercase").html(res["product_name"]);
-            $(".orientation").html(res["orientation"]);
+            $(".product-detail-title").html(res["product_name"]);
+            $(".orientation").html(
+                "<i class='bi bi-compass'></i> Profile: " + res["orientation"]
+            );
             $(".description").html(res["description"]);
+            $("#modal-review-link").attr("href", "/review/product/" + res["id"]);
+            $("#modal-order-link").attr("href", "/order/make_order/" + res["id"]);
             $(".stock").html(
-                "Available: " + "<em>" + res["stock"] + " unit" + "</em>"
+                "<strong>Stock</strong><br><em>" + res["stock"] + " unit</em>"
             );
             if (res["discount"] == 0) {
                 $(".price").html(
-                    "Price: " + "<strong>Rp. " + res["price"] + "</strong>"
-                );
-                $(".discount").html(
-                    "Discount: " +
-                        "<em class='text-danger'>No discount available</em>"
-                );
-            } else {
-                $(".price").html(
-                    "Price: " +
-                        "<strong class='me-2'>" +
-                        ((100 - res["discount"]) / 100) * res["price"] +
-                        "</strong>" +
-                        "<strong class='strikethrough'>" +
+                    "<strong>Price</strong><br><strong>Ks " +
                         res["price"] +
                         "</strong>"
                 );
                 $(".discount").html(
-                    "Discount: " +
-                        "<em class='text-danger'>" +
+                    "<strong>Discount</strong><br><em class='text-danger'>No discount available</em>"
+                );
+            } else {
+                $(".price").html(
+                    "<strong>Price</strong><br><strong class='me-2'>Ks " +
+                        ((100 - res["discount"]) / 100) * res["price"] +
+                        "</strong>" +
+                        "<strong class='strikethrough'>Ks " +
+                        res["price"] +
+                        "</strong>"
+                );
+                $(".discount").html(
+                    "<strong>Discount</strong><br><em class='text-danger'>" +
                         res["discount"] +
                         "%" +
                         "</em>"

@@ -8,13 +8,19 @@ const setVisible = (elementOrSelector, visible) =>
 $("#button_convert_point").click(function (e) {
     e.preventDefault();
     const isValid = $(this).attr("data-isCanConvert");
-    console.log($(this).attr("data-isCanConvert"));
-    console.log(isValid == "true");
+    const couponValue = parseInt($(this).attr("data-coupon-value") || "0");
+    const convertableCoupons = parseInt(
+        $(this).attr("data-convertable-coupons") || "0"
+    );
 
     if (isValid == "true") {
         Swal.fire({
             title: "Are you sure?",
-            text: "after this process, your points will be converted as coupon",
+            text:
+                "You can convert " +
+                convertableCoupons +
+                " coupon(s) worth Ks " +
+                (convertableCoupons * couponValue).toLocaleString(),
             icon: "question",
             confirmButtonText: "Confirm",
             cancelButtonColor: "#d33",
@@ -42,7 +48,9 @@ $("#button_convert_point").click(function (e) {
             position: "center",
             icon: "error",
             title: "Your points are not enough",
-            text: "collect 50 points to get 1 coupon",
+            text:
+                "Collect 50 points to get 1 coupon worth Ks " +
+                couponValue.toLocaleString(),
             showConfirmButton: false,
             timer: 2000,
         });

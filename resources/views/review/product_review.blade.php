@@ -13,12 +13,17 @@
 @endpush
 
 @section('content')
-<div class="container-xl">
+<div class="container-xl review-page">
 
   <!-- flasher -->
   @if(session()->has('message'))
   {!! session("message") !!}
   @endif
+
+  <div class="review-hero">
+    <h1 class="review-title">Product Reviews</h1>
+    <p class="review-subtitle mb-0">See what customers think before you order.</p>
+  </div>
 
   <div class="col-md-12">
     <div class="offer-dedicated-body-left">
@@ -26,33 +31,65 @@
         <div class="tab-pane fade active show" id="pills-reviews" role="tabpanel" aria-labelledby="pills-reviews-tab">
           <!-- overview produk -->
           <div id="overview-product"
-            class="bg-white rounded shadow-sm p-4 mb-4 clearfix restaurant-detailed-star-rating mt-3">
+            class="bg-white rounded shadow-sm p-4 mb-4 clearfix restaurant-detailed-star-rating mt-3 review-card">
             <div class="row">
               <div class="col-12 col-sm-auto mb-3">
-                <img class="img-account-profile mb-2" src="{{ asset('storage/' . $product->image) }}" width="200"
-                  alt="" />
+                <div class="review-product-visual">
+                  <img class="img-account-profile mb-2 review-product-image" src="{{ asset('storage/' . $product->image) }}"
+                    width="200"
+                    alt="" />
+                  <span class="coffee-steam steam-1"></span>
+                  <span class="coffee-steam steam-2"></span>
+                  <span class="coffee-steam steam-3"></span>
+                </div>
               </div>
               <div class="col d-flex flex-column flex-sm-row justify-content-between mb-3">
                 <div class="text-sm-left mb-2 mb-sm-0">
-                  <h4 class="pt-sm-2 pb-1 mb-0 text-nowrap">
-                    {{ $product->product_name }}
-                  </h4>
-                  <div class="text-muted">
-                    <small>
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <h4 class="pt-sm-2 pb-1 mb-0 text-nowrap review-product-title">
+                      {{ $product->product_name }}
+                    </h4>
+                    <div class="product-rating-snapshot">
+                      <i class="fa fa-star"></i>
+                      <span>{{ round($rate, 1) }}</span>
+                      <small>({{ count($reviews) }} reviews)</small>
+                    </div>
+                  </div>
+
+                  <div class="product-chip-row mt-2">
+                    <span class="product-chip product-chip-type">
+                      <i class="bi bi-cup-hot"></i>
+                      <span>Coffee</span>
+                    </span>
+                    <span class="product-chip product-chip-profile">
+                      <i class="bi bi-compass"></i>
+                      <span>Profile: {{ $product->orientation }}</span>
+                    </span>
+                    <span class="product-chip product-chip-delivery">
+                      <i class="bi bi-geo-alt"></i>
+                      <span>Yangon Delivery</span>
+                    </span>
+                  </div>
+
+                  <div class="text-muted review-product-desc mt-3">
+                    <p class="mb-2 description-text description-collapsed" id="productDescriptionText">
                       {{ $product->description }}
-                    </small>
+                    </p>
+                    <button type="button" class="description-toggle-btn" id="descriptionToggleBtn"
+                      data-expanded="0">Read more</button>
                   </div>
-                  <div class="text-muted mt-3">
-                    <span>Price : </span>
-                    <span>
-                      {{ $product->price }}
-                    </span>
+
+                  <div class="product-meta-badges mt-3">
+                    <span class="product-meta-badge badge-price">Price: Ks {{ $product->price }}</span>
+                    <span class="product-meta-badge badge-stock">In stock: {{ $product->stock }}</span>
                   </div>
-                  <div class="text-muted">
-                    <span>Available : </span>
-                    <span>
-                      {{ $product->stock }} stock
-                    </span>
+
+                  <div class="mt-3">
+                    <a href="/order/make_order/{{ $product->id }}" class="btn btn-dark modern-review-submit me-2">Order
+                      Now</a>
+                    @if ($isPurchased && !$isReviewed)
+                    <a href="#createReviewCard" class="btn btn-outline-secondary modern-review-btn">Write Review</a>
+                    @endif
                   </div>
                 </div>
               </div>
@@ -60,16 +97,16 @@
           </div>
 
           <!-- grafik rating dan review -->
-          <div class="bg-white rounded shadow-sm p-4 mb-4 clearfix graph-star-rating">
+          <div class="bg-white rounded shadow-sm p-4 mb-4 clearfix graph-star-rating review-card">
             <h5 class="mb-0 mb-4">Ratings and Reviews</h5>
-            <div class="graph-star-rating-header">
+            <div class="graph-star-rating-header d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div class="ratings">
                 <?php
                 $rating_sum = round($rate, 2);
                 for ($i = 1; $i <= 5; $i++) {
-                  if ($i < $rating_sum) {
+                  if ($rating_sum >= $i) {
                     echo '<i class="fa fa-star rating-color"></i>';
-                  } else if ($i - 1 < $rating_sum && $rating_sum < $i) {
+                  } else if ($rating_sum >= $i - 0.5) {
                     echo '<i class="fa fa-star-half-stroke rating-color"></i>';
                   } else {
                     echo '<i class="fa fa-star"></i>';
@@ -77,7 +114,7 @@
                 }
                 ?>
               </div>
-              <p class="text-black mb-4 mt-2">Rated
+              <p class="text-black mb-4 mt-2 review-rate-text">Rated
                 {{ round($rate, 2) }} out of 5
               </p>
             </div>
@@ -103,17 +140,17 @@
         </div>
 
         <!-- Reply rating dan review dari user -->
-        <div class="bg-white rounded shadow-sm p-4 mb-4 restaurant-detailed-ratings-and-reviews">
-          <div class="d-flex justify-content-between">
-            <h5 class="mb-1">All Ratings and Reviews</h5>
-            <a href="#" class="btn btn-outline-secondary btn-sm float-end">Scroll to Product</a>
+          <div class="bg-white rounded shadow-sm p-4 mb-4 restaurant-detailed-ratings-and-reviews review-card">
+            <div class="d-flex justify-content-between">
+              <h5 class="mb-1">All Ratings and Reviews</h5>
+            <a href="#overview-product" class="btn btn-outline-secondary btn-sm float-end modern-review-btn">Scroll to Product</a>
           </div>
           <div class="reviews-members pt-4 pb-4">
 
             @if ($reviews != "[]")
             <!-- content review -->
             <?php foreach ($reviews as $review) : ?>
-            <div class="media d-flex">
+            <div class="media d-flex review-item">
               <a href="#"><img alt="Generic placeholder image" src="{{ asset('storage/' . $review->user->image) }}"
                   class="mr-3 mt-3 rounded-pill"></a>
               <div class="media-body w-100">
@@ -142,13 +179,14 @@
                     </small>
                   </div>
                   @if (auth()->user()->id == $review->user_id)
-                  <div class="col-1 d-flex justify-content-evenly">
+                  <div class="col-2 d-flex justify-content-evenly review-actions">
                     <a class="link_edit_review" title="edit review" data-idReview="{{ $review->id }}">
-                      <button class="btn btn-primary p-1"><i class="fas fa-fw fa-solid fa-pen-nib m-0 "></i></button>
+                      <button class="btn btn-primary p-1 modern-action-btn"><i
+                          class="fas fa-fw fa-solid fa-pen-nib m-0 "></i></button>
                     </a>
                     <form action="/review/delete_review/{{ $review->id }}" method="post" id="form_delete_review">
                       @csrf
-                      <button class="btn btn-danger p-1" id="button_delete_review"><i
+                      <button class="btn btn-danger p-1 modern-action-btn" id="button_delete_review"><i
                           class="fas fa-fw fa-solid fa-trash-can m-0 "></i></button>
                     </form>
                   </div>
@@ -177,7 +215,7 @@
         <!-- Form inputan ulasan -->
         <form action="/review/add_review" method="post">
           @csrf
-          <div class="bg-white rounded shadow-sm p-4 mb-5 rating-review-select-page">
+          <div class="bg-white rounded shadow-sm p-4 mb-5 rating-review-select-page review-card" id="createReviewCard">
             <h5 class="mb-4">Create your review</h5>
 
             <p style="margin-bottom: 0 !important;">Choose star</p>
@@ -222,13 +260,13 @@
             <input type="hidden" id="product_id" name="product_id" value="{{ $product->id }}">
             <div class="form-group">
               <label>your review</label>
-              <input class="form-control" name="review" id="review" value="{{ old(" review") }}">
+              <input class="form-control modern-review-input" name="review" id="review" value="{{ old(" review") }}">
               @error('review')
               <div class="text-danger">{{ $message }}</div>
               @enderror
             </div>
             <div class="form-group mt-3">
-              <button class="btn btn-dark btn-sm" type="submit"> Submit Review </button>
+              <button class="btn btn-dark btn-sm modern-review-submit" type="submit"> Submit Review </button>
             </div>
           </div>
         </form>

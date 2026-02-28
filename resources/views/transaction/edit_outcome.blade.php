@@ -48,7 +48,7 @@
                             </div>
                             <div class="col-12 col-sm-4 mb-3">
                               <div class="form-group">
-                                <label for="outcome">Total Outcome</label>
+                                <label for="outcome">Total Outcome (MMK)</label>
                                 <input class="form-control" type="text" id="outcome" name="outcome"
                                   placeholder="Enter outcome" value="{{ old('outcome', $transaction->outcome) }}">
                                 @error('outcome')

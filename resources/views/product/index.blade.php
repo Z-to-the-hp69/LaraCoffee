@@ -13,7 +13,6 @@
 @endpush
 
 @section('content')
-<!-- product -->
 <section id="product" class="pb-5">
     <div class="container">
 
@@ -22,56 +21,79 @@
         @endif
 
         <h5 class="section-title h1">Our Product</h5>
-        @can('add_product',App\Models\Product::class)
-        <div class="d-flex align-items-end flex-column mb-4">
-            <a style="text-decoration: none;" href="/product/add_product">
-                <div class="text-right button-kemren mr-lg-5 mr-sm-3">pe</div>
-            </a>
+
+        @can('is_admin')
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="btn-group" role="group" aria-label="Product filter">
+                <a href="/product?view=active" class="btn btn-outline-secondary {{ $currentView === 'active' ? 'active' : '' }}">Active</a>
+                <a href="/product?view=archived" class="btn btn-outline-secondary {{ $currentView === 'archived' ? 'active' : '' }}">Archived</a>
+                <a href="/product?view=all" class="btn btn-outline-secondary {{ $currentView === 'all' ? 'active' : '' }}">All</a>
+            </div>
+            <a class="btn btn-primary" href="/product/add_product">Add Product</a>
         </div>
+
+        @if(($lowStockProducts ?? collect())->count() > 0 && $currentView !== 'archived')
+        <div class="alert low-stock-alert" role="alert">
+            <strong>Low stock alert (<= {{ $lowStockThreshold }}):</strong>
+            @foreach($lowStockProducts as $item)
+            <span class="me-2">{{ $item->product_name }} ({{ $item->stock }})</span>
+            @endforeach
+        </div>
+        @endif
         @else
         <div class="mb-5"></div>
         @endcan
 
         <div class="row justify-content-center">
             @foreach($product as $row)
-            <!-- Product card -->
-            <div class="col-xs-12 col-sm-6 col-md-4">
-                <div class="image-flip" ontouchstart="this.classList.toggle('hover');">
+            <div class="col-12 col-sm-6 col-md-4 d-flex product-card-col">
+                <div class="image-flip w-100" ontouchstart="this.classList.toggle('hover');">
                     <div class="mainflip">
                         <div class="frontside">
                             <div class="card">
-                                <div class="card-body text-center">
-                                    <p><img class=" img-fluid" src="{{ asset('storage/' . $row->image) }}"
-                                          alt="Product Name"></p>
-                                    <h4 class="card-title">{{ $row->product_name }}</h4>
-                                    <p class="card-text">{{ $row->orientation }}</p>
-                                    <div class="btn btn-primary btn-sm"><i class="fa fa-plus"></i></div>
+                                <div class="card-body text-center product-card-body">
+                                    <p><img class="img-fluid" src="{{ asset('storage/' . $row->image) }}" alt="Product Name"></p>
+                                    <h4 class="card-title product-card-title">
+                                        {{ $row->product_name }}
+                                        @if($row->is_archived)
+                                        <span class="stock-badge is-archived">Archived</span>
+                                        @elseif($row->stock <= ($lowStockThreshold ?? 5))
+                                        <span class="stock-badge is-low">Low Stock</span>
+                                        @endif
+                                    </h4>
+                                    <p class="card-text product-card-text">{{ $row->orientation }}</p>
+                                    <div class="btn btn-primary btn-sm product-card-trigger"><i class="fa fa-plus"></i></div>
                                 </div>
                             </div>
                         </div>
                         <div class="backside">
                             <div class="card">
-                                <div class="card-body text-center mt-4">
-                                    <h4 class="card-title">{{ $row->product_name }}</h4>
-                                    <p class="card-text">Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                                        Doloremque nam voluptas distinctio facere assumenda delectus.</p>
+                                <div class="card-body text-center product-card-body product-card-back-body">
+                                    <h4 class="card-title product-card-title">{{ $row->product_name }}</h4>
+                                    <p class="card-text">Stock: {{ $row->stock }} unit</p>
 
-                                    <!-- detail -->
-                                    <button data-id="{{ $row->id }}"
-                                      class="btn btn-primary btn-sm detail">Detail</button>
+                                    <button data-id="{{ $row->id }}" class="btn btn-primary btn-sm detail">Detail</button>
 
-                                    <!-- ulasan -->
-                                    <a href="/review/product/{{ $row->id }}"><button
-                                          class="btn btn-primary btn-sm ubah">Review</button></a>
+                                    <a href="/review/product/{{ $row->id }}"><button class="btn btn-primary btn-sm ubah">Review</button></a>
 
-                                    <!-- [admin] ubah -->
                                     @can('edit_product',App\Models\Product::class)
-                                    <a href="/product/edit_product/{{ $row->id }}"><button
-                                          class="btn btn-primary btn-sm ubah">Edit</button></a>
+                                    <a href="/product/edit_product/{{ $row->id }}"><button class="btn btn-primary btn-sm ubah">Edit</button></a>
+
+                                    @if(!$row->is_archived)
+                                    <form action="/product/archive/{{ $row->id }}" method="post" class="d-inline">
+                                        @csrf
+                                        <button class="btn btn-primary btn-sm ubah">Archive</button>
+                                    </form>
+                                    @else
+                                    <form action="/product/restore/{{ $row->id }}" method="post" class="d-inline">
+                                        @csrf
+                                        <button class="btn btn-primary btn-sm ubah">Restore</button>
+                                    </form>
+                                    @endif
                                     @endcan
+
                                     @can('create_order',App\Models\Order::class)
-                                    <a href="/order/make_order/{{ $row->id }}"><button
-                                          class="btn btn-primary btn-sm ubah">Buy</button></a>
+                                    <a href="/order/make_order/{{ $row->id }}"><button class="btn btn-primary btn-sm ubah">Buy</button></a>
                                     @endcan
                                 </div>
                             </div>
@@ -79,11 +101,12 @@
                     </div>
                 </div>
             </div>
-            <!-- ./product card -->
             @endforeach
+
+            @if($product->count() === 0)
+            <div class="col-12 text-center text-muted">No products found for this filter.</div>
+            @endif
         </div>
     </div>
 </section>
-<!-- product -->
-
 @endsection

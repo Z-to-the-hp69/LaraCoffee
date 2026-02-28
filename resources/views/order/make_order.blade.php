@@ -14,18 +14,24 @@
 @endpush
 
 @section('content')
-<div class="container-fluid px-2 px-lg-4">
-  <h1 class="main-title">
-    {{ $title }}
-  </h1>
+<div class="container-fluid px-2 px-lg-4 make-order-page">
+  <div class="make-order-hero">
+    <h1 class="main-title mb-1">{{ $title }}</h1>
+    <p class="make-order-subtitle mb-0">Fresh coffee, fast checkout, and delivery within Yangon.</p>
+  </div>
+  <div class="checkout-steps" aria-label="Checkout steps">
+    <div class="step-chip step-chip-active"><span class="step-num">1</span> Delivery</div>
+    <div class="step-chip"><span class="step-num">2</span> Payment</div>
+    <div class="step-chip"><span class="step-num">3</span> Confirm</div>
+  </div>
   <div class="row">
 
     <!-- Left -->
-    <div class="col-12 col-lg-9">
+    <div class="col-12 col-lg-9 order-2 order-lg-1">
       <div class="accordion" id="accordionMain">
 
         <!-- top field -->
-        <div class="accordion-item mb-3 px-4 py-3">
+        <div class="accordion-item mb-3 px-4 py-3 order-form-card border-0">
           <form action="/order/make_order/{{ $product->id }}" method="post">
             @csrf
 
@@ -35,22 +41,22 @@
             <div class="row mb-3">
               <div class="col-md-8">
                 <div class="form-group">
-                  <label for="product_name">Product Name</label>
+                  <label for="product_name" class="form-label modern-label">Product Name</label>
                   <input id="product_name" name="product_name" value="{{ $product->product_name }}" type="text"
-                    class="form-control" disabled>
+                    class="form-control modern-input" disabled>
                 </div>
               </div>
               <div class="col-md-4">
                 <div class="form-group">
-                  <label for="price">Price per pieces</label>
+                  <label for="price" class="form-label modern-label">Price per piece</label>
                   @if ($product->discount == 0)
                   <input type="hidden" id="price" name="price" data-truePrice="{{ old('price', $product->price) }}"
-                    value="Rp.
+                    value="Ks
                 {{ old('price', $product->price) }}" type="text" class="form-control" disabled>
                   @else
                   <input type="hidden" id="price" name="price"
                     data-truePrice="{{ old('price', ((100 - $product->discount)/100) * $product->price) }}"
-                    value="Rp. {{ old('price', ((100 - $product->discount)/100) *$product->price) }}" type="text"
+                    value="Ks {{ old('price', ((100 - $product->discount)/100) *$product->price) }}" type="text"
                     class="form-control" disabled>
                   @endif
                   <div class="input-group" style="display:unset;">
@@ -60,7 +66,7 @@
                         {{ $product->price }}
                       </span>
                       @else
-                      <span class="input-group-text">Rp. {{ ((100 - $product->discount)/100) * $product->price }} <span
+                      <span class="input-group-text">Ks {{ ((100 - $product->discount)/100) * $product->price }} <span
                           class="strikethrough ms-4">
                           {{ $product->price }}
                         </span><sup><sub class="mx-1">of</sub>
@@ -73,11 +79,11 @@
                 </div>
               </div>
             </div>
-            <div class="form-group col-2">
-              <label for="quantity">Quantity</label>
+            <div class="form-group col-12 col-md-4 col-lg-3">
+              <label for="quantity" class="form-label modern-label">Quantity</label>
               <input id="quantity" name="quantity" data-productId="{{ $product->id }}"
                 value="{{ old('quantity', '0' ) }}" type="number" min="0"
-                class="form-control @error('quantity') is-invalid @enderror" onchange="myCounter()">
+                class="form-control modern-input @error('quantity') is-invalid @enderror" onchange="myCounter()">
             </div>
             <div class="mb-3 col-12">
               @error('quantity')
@@ -85,18 +91,20 @@
               @enderror
             </div>
             <div class="row mb-3">
-              <div class="col-12">Destination</div>
+              <div class="col-12 destination-title mb-2">Delivery Area (Yangon)</div>
               <div class="form-group col-7">
-                <select class="form-control  @error('province') is-invalid @enderror" id="province" name="province">
-                  <option value="0" selected="selected">Select Province</option>
+                <select class="form-control modern-input  @error('province') is-invalid @enderror" id="province"
+                  name="province">
+                  <option value="0" selected="selected">Select State/Region</option>
                 </select>
                 @error('province')
                 <div class="text-danger">{{ $message }}</div>
                 @enderror
               </div>
               <div class="form-group col-5">
-                <select class="form-control  @error('quantity') is-invalid @enderror" id="city" name="city" disabled>
-                  <option value="0" selected="selected">Select City</option>
+                <select class="form-control modern-input  @error('quantity') is-invalid @enderror" id="city"
+                  name="city" disabled>
+                  <option value="0" selected="selected">Select Township</option>
                 </select>
                 @error('city')
                 <div class="text-danger">{{ $message }}</div>
@@ -104,9 +112,10 @@
               </div>
             </div>
             <div class="form-group mb-3">
-              <label for="address">Address Detail</label>
+              <label for="address" class="form-label modern-label">Address Detail</label>
               <input type="hidden" name="shipping_address" id="shipping_address">
-              <input id="address" name="address" type="text" class="form-control @error('address') is-invalid @enderror"
+              <input id="address" name="address" type="text"
+                class="form-control modern-input @error('address') is-invalid @enderror"
                 value="{{ old('address', auth()->user()->address) }}">
               @error('address')
               <div class="text-danger">{{ $message }}</div>
@@ -114,8 +123,13 @@
             </div>
         </div>
 
+        <div class="payment-section-title-wrap">
+          <div class="payment-section-title">Payment Method</div>
+        </div>
+
         <!-- Online Banking -->
-        <div class="accordion-item mb-3 ">
+        <div class="accordion-item mb-3 payment-card border-0 {{ old('payment_method')=='1' ? 'payment-card-active' : '' }}"
+          data-payment-card="online_bank">
           <h2 class="h5 px-4 py-3 accordion-header d-flex justify-content-between align-items-center">
             <div class="form-check w-100 collapsed">
               <input class="form-check-input" type="radio" name="payment_method" id="online_bank"
@@ -129,7 +143,8 @@
               <div class="text-danger" id="bank_alert">{{ $message }}</div>
               @enderror
             </div>
-            <span>
+            <span class="payment-icon-wrap">
+              <i class="bi bi-check-circle-fill payment-selected-icon"></i>
               <img src="{{ asset('storage/icons/online-banking.png') }}" height="50px" alt="logo online banking">
             </span>
           </h2>
@@ -138,93 +153,93 @@
             <div class="accordion-body">
               <div>Select Bank:</div>
               <div id="mandiri" class="form-check w-100 collapsed">
-                <span><img src="{{ asset('storage/icons/bank-mandiri.svg') }}" alt="mandiri logo" width="40px"></span>
+                <span><img src="{{ asset('storage/icons/bank-kbz.svg') }}" alt="kbz logo" width="40px"></span>
                 <input type="radio" id="bank_mandiri" class="bank" name="bank_id" value="1" {{ old('bank_id')=='1'
                   ? 'checked' : '' }} style="appearance: none;">
                 <label for="bank_mandiri" class="colapse_pilih_bank" data-bs-toggle="collapse"
                   data-bs-target="#section_mandiri" aria-expanded="false" style="cursor: pointer;"
-                  onclick="hideBankMessage()">Bank Mandiri</label>
+                  onclick="hideBankMessage()">KBZ Bank</label>
                 <div id="section_mandiri" class="accordion-collapse collapse collapse-pilih-bank"
                   data-bs-parent="#collapseCC">
                   <!-- collapse pilih bank -->
                   <div class="divider"></div>
                   <div class="d-flex justify-content-between">
-                    <small class="rek-title">No. Rekening Admin: </small>
-                    <small class="rek-title">Atas Nama: </small>
+                    <small class="rek-title">Admin Account Number:</small>
+                    <small class="rek-title">Account Name:</small>
                   </div>
                   <div class="d-flex justify-content-between mt-1">
-                    <small class="no-rek">092 7840 1923 7422</small>
-                    <small class="salin-rek">Moh. Najib Fikri</small>
+                    <small class="no-rek">0090012345678901</small>
+                    <small class="salin-rek">Laracoffee Co., Ltd.</small>
                   </div>
                   <div class="divider"></div>
-                  <small class="note">Akan dicek dalam 10 menit setelah pembayaran berhasil</small>
+                  <small class="note">Payment is usually verified within 10 minutes after successful transfer.</small>
                 </div>
               </div>
               <div id="bri" class="form-check w-100 collapsed">
-                <span><img src="{{ asset('storage/icons/bank-bri.svg') }}" alt="bri logo" width="40px"
+                <span><img src="{{ asset('storage/icons/bank-aya.svg') }}" alt="aya logo" width="40px"
                     height="20px"></span>
                 <input type="radio" id="bank_bri" class="bank" name="bank_id" value="2" {{ old('bank_id')=='2'
                   ? 'checked' : '' }} style="appearance: none;">
                 <label for="bank_bri" class="colapse_pilih_bank" data-bs-toggle="collapse" data-bs-target="#section_bri"
-                  aria-expanded="false" style="cursor: pointer;" onclick="hideBankMessage()">Bank BRI</label>
+                  aria-expanded="false" style="cursor: pointer;" onclick="hideBankMessage()">AYA Bank</label>
                 <div id="section_bri" class="accordion-collapse collapse fade collapse-pilih-bank"
                   data-bs-parent="#collapseCC">
                   <!-- collapse pilih bank -->
                   <div class="divider"></div>
                   <div class="d-flex justify-content-between">
-                    <small class="rek-title">No. Rekening Admin: </small>
-                    <small class="rek-title">Atas Nama: </small>
+                    <small class="rek-title">Admin Account Number:</small>
+                    <small class="rek-title">Account Name:</small>
                   </div>
                   <div class="rek-content d-flex justify-content-between mt-1">
-                    <small class="no-rek">058 9092 8274 9125</small>
-                    <small class="salin-rek">Moh. Najib Fikri</small>
+                    <small class="no-rek">0012345678901234</small>
+                    <small class="salin-rek">Laracoffee Co., Ltd.</small>
                   </div>
                   <div class="divider"></div>
-                  <small class="note">Akan dicek dalam 10 menit setelah pembayaran berhasil</small>
+                  <small class="note">Payment is usually verified within 10 minutes after successful transfer.</small>
                 </div>
               </div>
               <div id="bca" class="form-check w-100 collapsed">
-                <span><img src="{{ asset('storage/icons/bank-bca.svg') }}" alt="bca logo" width="40px"></span>
+                <span><img src="{{ asset('storage/icons/bank-cb.svg') }}" alt="cb logo" width="40px"></span>
                 <input type="radio" id="bank_bca" class="bank" name="bank_id" value="3" {{ old('bank_id')=='3'
                   ? 'checked' : '' }} style="appearance: none;">
                 <label for="bank_bca" class="colapse_pilih_bank" data-bs-toggle="collapse" data-bs-target="#section_bca"
-                  aria-expanded="false" style="cursor: pointer;" onclick="hideBankMessage()">Bank BCA</label>
+                  aria-expanded="false" style="cursor: pointer;" onclick="hideBankMessage()">CB Bank</label>
                 <div id="section_bca" class="accordion-collapse collapse fade collapse-pilih-bank"
                   data-bs-parent="#collapseCC">
                   <!-- collapse pilih bank -->
                   <div class="divider"></div>
                   <div class="d-flex justify-content-between">
-                    <small class="rek-title">No. Rekening Admin: </small>
-                    <small class="rek-title">Atas Nama: </small>
+                    <small class="rek-title">Admin Account Number:</small>
+                    <small class="rek-title">Account Name:</small>
                   </div>
                   <div class="rek-content d-flex justify-content-between mt-1">
-                    <small class="no-rek">088 7182 4291 9123</small>
-                    <small class="salin-rek">Moh. Najib Fikri</small>
+                    <small class="no-rek">0076543210987654</small>
+                    <small class="salin-rek">Laracoffee Co., Ltd.</small>
                   </div>
                   <div class="divider"></div>
-                  <small class="note">Akan dicek dalam 10 menit setelah pembayaran berhasil</small>
+                  <small class="note">Payment is usually verified within 10 minutes after successful transfer.</small>
                 </div>
               </div>
               <div id="bni" class="form-check w-100 collapsed">
-                <span><img src="{{ asset('storage/icons/bank-bni.svg') }}" alt="bni logo" width="40px"></span>
+                <span><img src="{{ asset('storage/icons/bank-uab.svg') }}" alt="uab logo" width="40px"></span>
                 <input type="radio" id="bank_bni" class="bank" name="bank_id" value="4" {{ old('bank_id')=='4'
                   ? 'checked' : '' }} style="appearance: none;">
                 <label for="bank_bni" class="colapse_pilih_bank" data-bs-toggle="collapse" data-bs-target="#section_bni"
-                  aria-expanded="false" style="cursor: pointer;" onclick="hideBankMessage()">Bank BNI</label>
+                  aria-expanded="false" style="cursor: pointer;" onclick="hideBankMessage()">UAB Bank</label>
                 <div id="section_bni" class="accordion-collapse collapse fade collapse-pilih-bank"
                   data-bs-parent="#collapseCC">
                   <!-- collapse pilih bank -->
                   <div class="divider"></div>
                   <div class="d-flex justify-content-between">
-                    <small class="rek-title">No. Rekening Admin: </small>
-                    <small class="rek-title">Atas Nama: </small>
+                    <small class="rek-title">Admin Account Number:</small>
+                    <small class="rek-title">Account Name:</small>
                   </div>
                   <div class="rek-content d-flex justify-content-between mt-1">
-                    <small class="no-rek">098 2937 9823 2341</small>
-                    <small class="salin-rek">Moh. Najib Fikri</small>
+                    <small class="no-rek">0045678901234567</small>
+                    <small class="salin-rek">Laracoffee Co., Ltd.</small>
                   </div>
                   <div class="divider"></div>
-                  <small class="note">Akan dicek dalam 10 menit setelah pembayaran berhasil</small>
+                  <small class="note">Payment is usually verified within 10 minutes after successful transfer.</small>
                 </div>
               </div>
               @error('bank_id')
@@ -235,10 +250,8 @@
               <div class="container mt-3" id="container-petunjuk">
                 <div class="mt-4">
                   <h6>Transfer Instructions</h6>
-                  <p class="text-muted">BRI Bank Virtual Accounts only accept transfers from BRI Bank accounts. For
-                    payments with a BRI
-                    Syariah Bank account, use a Bank Mandiri virtual account. The following are transfer instructions if
-                    you use Bank BRI.</p>
+                  <p class="text-muted">Use your selected Myanmar bank app or ATM and transfer to the account shown
+                    above. Keep your transfer screenshot and upload it as payment proof.</p>
                 </div>
                 <div class="accordion" id="accordionPetunjuk">
                   <div class="item">
@@ -256,11 +269,9 @@
                     <div id="atm" class="collapse" aria-labelledby="headingOne" data-bs-parent="#accordionPetunjuk">
                       <div class="t-p">
                         <ol>
-                          <li>Select Other Transactions > Payments > Others > select BRIVA.</li>
-                          <li>Enter no. BRIVA listed on the Payment page (consisting of 3 (three) Bank code numbers +
-                            User mobile number/random number) and select True.</li>
-                          <li>Double-check the information on the screen. Make sure the Merchant is Shopee, the total
-                            bill is correct, and your username is {username}. If it is correct, select Yes.</li>
+                          <li>Go to Transfer menu on the ATM.</li>
+                          <li>Choose transfer to another account and enter the admin account number shown above.</li>
+                          <li>Enter the exact payment amount and confirm the transaction.</li>
                         </ol>
                       </div>
                     </div>
@@ -281,13 +292,9 @@
                       data-bs-parent="#accordionPetunjuk">
                       <div class="t-p">
                         <ol>
-                          <li>Select the Payment menu > select BRIVA.</li>
-                          <li>Select the original account, then select Fill in Pay Code and enter the Pay Code listed on
-                            the Payment page (consisting of 3 (three) Bank code numbers + User mobile number/random
-                            number) and select Send.</li>
-                          <li>Check the information on the screen. Make sure the Merchant is Shopee, the total bill is
-                            correct, and your username is {username}. If it is correct, enter your E-Banking Password
-                            and mToken, then select Send.</li>
+                          <li>Open your bank internet banking portal.</li>
+                          <li>Choose fund transfer and enter the selected admin account number.</li>
+                          <li>Verify amount and reference, then submit the transfer.</li>
                         </ol>
                       </div>
                     </div>
@@ -308,19 +315,17 @@
                       data-bs-parent="#accordionPetunjuk">
                       <div class="t-p">
                         <ol>
-                          <li>Go to BRI Mobile Banking main page > Payment > select BRIVA.</li>
-                          <li>Enter no. BRIVA listed on the Payment page (consisting of 3 (three) Bank code numbers +
-                            User mobile number/random number).</li>
-                          <li>Enter your PIN > select Send. If a confirmation message appears for transactions using
-                            SMS, select OK. Transaction status will be sent via SMS and can be used as proof of payment.
-                          </li>
+                          <li>Open your mobile banking app (KBZPay/AYA iBanking/CBPay/UAB app).</li>
+                          <li>Transfer to the selected admin account number and input the exact order amount.</li>
+                          <li>Take a screenshot of the successful transfer and upload it on your order page.</li>
                         </ol>
                       </div>
                     </div>
                   </div>
                 </div>
                 <div class="d-flex justify-content-end">
-                  <a class="btn btn-info px-1 py-0" href="#TransferInstructionsModal" data-bs-toggle="modal">See
+                  <a class="btn btn-info px-2 py-1 modern-link-btn" href="#TransferInstructionsModal"
+                    data-bs-toggle="modal">See
                     More</a>
                 </div>
               </div>
@@ -328,7 +333,8 @@
           </div>
         </div>
         {{-- COD --}}
-        <div class="accordion-item mb-3 border">
+        <div class="accordion-item mb-3 border payment-card {{ old('payment_method')=='2' ? 'payment-card-active' : '' }}"
+          data-payment-card="cod">
           <h2 class="h5 px-4 py-3 accordion-header d-flex justify-content-between align-items-center">
             <div class="form-check w-100 collapsed">
               <input class="form-check-input" type="radio" name="payment_method" id="cod" data-bs-toggle="collapse"
@@ -342,7 +348,8 @@
               <div class="text-danger" id="cod_alert">{{ $message }}</div>
               @enderror
             </div>
-            <span>
+            <span class="payment-icon-wrap">
+              <i class="bi bi-check-circle-fill payment-selected-icon"></i>
               <img src="{{ asset('storage/icons/cash-on-delivery.png') }}" height="50px" alt="logo COD" />
             </span>
           </h2>
@@ -358,8 +365,8 @@
       </div>
     </div>
     <!-- Right -->
-    <div class="col-12 col-lg-3">
-      <div class="card position-sticky top-0">
+    <div class="col-12 col-lg-3 order-1 order-lg-2">
+      <div class="card position-sticky top-0 summary-card">
         <div class="p-3 bg-light bg-opacity-10">
           <h6 class="card-title mb-3">Order Summary</h6>
           {{-- loading --}}
@@ -370,18 +377,18 @@
           </div>
           {{-- transaction resume --}}
           <div id="transaction">
-            <div class="d-flex justify-content-between mb-1 small">
-              <span>Subtotal</span> <span><span>Rp. </span> <span id="sub-total">0</span></span>
+            <div class="d-flex justify-content-between mb-1 small summary-row">
+              <span>Subtotal</span> <span><span>Ks </span> <span id="sub-total">0</span></span>
             </div>
-            <div class="d-flex justify-content-between mb-1 small">
+            <div class="d-flex justify-content-between mb-1 small summary-row">
               <span>Delivery</span><span>
-                <span>Rp. </span><span id="shipping" data-shippingCost="0">0</span>
+                <span>Ks </span><span id="shipping" data-shippingCost="0">0</span>
               </span>
             </div>
 
-            <input type="hidden" name="coupon_used" id="coupon_used" value="0">
+            <input type="hidden" name="coupon_used" id="couponUsed" value="0">
 
-            <div class="d-flex justify-content-between mb-1 small">
+            <div class="d-flex justify-content-between mb-1 small summary-row">
               <span>Coupon
                 @if (auth()->user()->coupon == 0)
                 (no coupon)
@@ -394,19 +401,24 @@
                 </span>
                 )
                 @endif
-              </span><span><span></span><span id="coupon" data-valueCoupon="{{ auth()->user()->coupon }}">
+              </span><span><span></span><span id="coupon" data-valueCoupon="{{ auth()->user()->coupon }}"
+                  data-couponValue="{{ $couponValueMmk }}">
                   {{ auth()->user()->coupon }} Coupon
                 </span></span>
             </div>
+            <div class="d-flex justify-content-between mb-1 small summary-row text-muted">
+              <span>Coupon value</span><span>Ks {{ number_format($couponValueMmk) }} each</span>
+            </div>
             @if (auth()->user()->coupon != 0)
-            <div class="d-flex justify-content-between mb-1 small text-danger">
+            <div class="d-flex justify-content-between mb-1 small text-danger summary-row">
               <span>Coupon used</span> <span><span id="couponUsedShow">0 coupon</span></span>
             </div>
             @endif
           </div>
           <hr>
-          <div class="d-flex justify-content-between mb-4 small">
-            <span>TOTAL</span> <strong class="text-dark"><span>Rp. </span><span id="total">0</span></strong>
+          <div class="d-flex justify-content-between mb-3 summary-total">
+            <span class="summary-total-label">TOTAL</span> <strong class="text-dark"><span>Ks </span><span
+                id="total">0</span></strong>
             <input type="hidden" name="total_price" id="total_price" value="{{ old('total_price', '0') }}">
           </div>
           <div class="form-group small mb-3">
@@ -415,7 +427,21 @@
               href="https://wa.me/6281230451084?text=Saya%20ingin%20menanyakan%20detail%20terkait%20produk%20anda"
               target="_blank" style="text-decoration: none;">@admin</a>
           </div>
-          <button type="submit" class="btn btn-primary w-100 mt-2">Submit</button>
+          <button type="submit" class="btn btn-primary w-100 mt-2 modern-submit-btn d-none d-lg-block">Submit
+            Order</button>
+          <div class="trust-row d-none d-lg-flex">
+            <span><i class="bi bi-geo-alt"></i> Yangon only</span>
+            <span><i class="bi bi-shield-lock"></i> Secure payment</span>
+            <span><i class="bi bi-headset"></i> Support</span>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-submit-bar d-lg-none">
+        <button type="submit" class="btn btn-primary modern-submit-btn w-100">Submit Order</button>
+        <div class="trust-row">
+          <span><i class="bi bi-geo-alt"></i> Yangon only</span>
+          <span><i class="bi bi-shield-lock"></i> Secure</span>
+          <span><i class="bi bi-headset"></i> Support</span>
         </div>
       </div>
       </form>

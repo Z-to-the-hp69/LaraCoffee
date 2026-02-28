@@ -1,90 +1,79 @@
 @extends('/layouts/main')
 
+@push('css-dependencies')
+<link rel="stylesheet" type="text/css" href="/css/transaction_form.css" />
+@endpush
+
 @section('content')
-<div class="container-fluid pt-4">
+<main class="transaction-form-page">
+  <div class="container-fluid pt-4 px-4">
 
-  @include('/partials/breadcumb')
+    @include('/partials/breadcumb')
 
-  @if(session()->has('message'))
-  {!! session("message") !!}
-  @endif
+    @if(session()->has('message'))
+    {!! session("message") !!}
+    @endif
 
+    <section class="transaction-form-hero card mb-4">
+      <div class="card-body">
+        <p class="transaction-form-kicker mb-1">Finance Control</p>
+        <h1 class="transaction-form-title mb-2">Add Outcome</h1>
+        <p class="transaction-form-subtitle mb-0">Create a new expense entry for accounting and profit tracking.</p>
+      </div>
+    </section>
 
-  <div class="row flex-lg-nowrap">
+    <section class="card transaction-form-card">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="fas fa-receipt"></i>
+        <span>Outcome Details</span>
+      </div>
+      <div class="card-body">
+        <form action="/transaction/add_outcome" method="post" class="transaction-form-grid">
+          @csrf
 
-    <div class="col">
-      <div class="row">
-        <div class="col mb-3">
-          <div class="card">
-            <div class="card-body">
-              <div class="e-profile">
-                <ul class="nav nav-tabs">
-                  <li class="nav-item"><a href="" class="active nav-link">Form of {{ $title }}</a></li>
-                </ul>
+          <div class="row g-3">
+            <div class="col-12 col-md-8">
+              <label for="category" class="form-label">Category</label>
+              <select class="form-control" name="category_id" id="category">
+                <option value="0">Select Category</option>
+                @foreach ($categories as $category)
+                <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                  {{ $category->category_name }}
+                </option>
+                @endforeach
+              </select>
+              @error('category_id')
+              <div class="text-danger mt-1">{{ $message }}</div>
+              @enderror
+            </div>
 
-                <!-- Form -->
-                <form action="/transaction/add_outcome" method="post">
-                  @csrf
-                  <div class="tab-content pt-3">
-                    <div class="tab-pane active">
-                      <div class="row">
-                        <div class="col">
-                          <div class="row">
-                            <div class="col-12 col-sm-8 mb-3">
-                              <div class="form-group">
-                                <label for="category">Category</label>
-                                <select class="form-control" name="category_id" id="category">
-                                  <option value="0">Select Category</option>
-                                  @foreach ($categories as $category)
-                                  <option value="{{ $category->id }}" {{ old("category_id")==$category->id ? "selected"
-                                    : "" }}>{{ $category->category_name }}</option>
-                                  @endforeach
-                                </select>
-                                @error('category_id')
-                                <div class="text-danger">{{ $message }}</div>
-                                @enderror
-                              </div>
-                            </div>
-                            <div class="col-12 col-sm-4 mb-3">
-                              <div class="form-group">
-                                <label for="outcome">Total Outcome</label>
-                                <input class="form-control" type="text" id="outcome" name="outcome"
-                                  placeholder="Enter outcome" value="{{ old('outcome') }}">
-                                @error('outcome')
-                                <div class="text-danger">{{ $message }}</div>
-                                @enderror
-                              </div>
-                            </div>
-                          </div>
-                          <div class="row">
-                            <div class="col mb-3">
-                              <div class="form-group">
-                                <label for="description">Description</label>
-                                <input class="form-control" id="description" name="description"
-                                  placeholder="Masukkan description outcome" value="{{ old('description') }}">
-                                @error('description')
-                                <div class="text-danger">{{ $message }}</div>
-                                @enderror
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="row">
-                        <div class="col d-flex justify-content-end">
-                          <a class="btn btn-secondary mx-3" href="/transaction">Back to Transaction List</a>
-                          <button class="btn btn-dark" type="submit">Submit</button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </form>
-              </div>
+            <div class="col-12 col-md-4">
+              <label for="outcome" class="form-label">Total Outcome (MMK)</label>
+              <input class="form-control" type="text" id="outcome" name="outcome" placeholder="Enter outcome"
+                value="{{ old('outcome') }}">
+              @error('outcome')
+              <div class="text-danger mt-1">{{ $message }}</div>
+              @enderror
+            </div>
+
+            <div class="col-12">
+              <label for="description" class="form-label">Description</label>
+              <textarea class="form-control transaction-form-textarea" id="description" name="description"
+                placeholder="Add short description for this expense">{{ old('description') }}</textarea>
+              @error('description')
+              <div class="text-danger mt-1">{{ $message }}</div>
+              @enderror
             </div>
           </div>
-        </div>
+
+          <div class="transaction-form-actions mt-4">
+            <a class="btn btn-outline-secondary" href="/transaction">Back to Transaction List</a>
+            <button class="btn btn-dark" type="submit">Submit</button>
+          </div>
+        </form>
       </div>
-    </div>
+    </section>
+
   </div>
-</div>
+</main>
 @endsection

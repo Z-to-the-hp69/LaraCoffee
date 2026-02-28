@@ -2,7 +2,6 @@ var ratingNow;
 
 function isClickStar(ratingN) {
     ratingNow = ratingN;
-    console.log(ratingNow);
 }
 
 const setVisible = (elementOrSelector, visible) =>
@@ -33,10 +32,10 @@ $(".link_edit_review").click(function (e) {
             $("#review_edit").attr("data-oldReview", response["review"]);
 
             $("#review_edit").val(response["review"]);
-            $("input[type=radio][value=" + response["rating"] + "]").prop(
-                "checked",
-                true
-            );
+            $('#form_edit_review input[name="rating"]')
+                .prop("checked", false)
+                .filter('[value="' + response["rating"] + '"]')
+                .prop("checked", true);
 
             $("#EditReviewModal").modal("show");
             setVisible("#loading", false);
@@ -53,8 +52,6 @@ $("#form_edit_review").submit(function (event) {
         parseInt($("#review_edit").attr("data-oldRating")) == ratingNow &&
         $("#review_edit").attr("data-oldReview") == $("#review_edit").val()
     ) {
-        console.log(ratingNow);
-
         $("#message_edit_review").html("No changes detected");
 
         event.preventDefault();
@@ -82,4 +79,18 @@ $("#button_delete_review").click(function (e) {
             Swal.fire("Action canceled", "", "info");
         }
     });
+});
+
+// product overview description toggle
+$("#descriptionToggleBtn").click(function () {
+    const $text = $("#productDescriptionText");
+    const isExpanded = $(this).attr("data-expanded") === "1";
+
+    if (isExpanded) {
+        $text.addClass("description-collapsed");
+        $(this).attr("data-expanded", "0").text("Read more");
+    } else {
+        $text.removeClass("description-collapsed");
+        $(this).attr("data-expanded", "1").text("Show less");
+    }
 });

@@ -2,93 +2,121 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Region;
+use App\Models\Township;
+use App\Models\DeliveryZone;
 
 class RajaOngkirController extends Controller
 {
-    function _ongkir_post($origin, $destination, $weight, $courier)
-    {
-        $curl = curl_init();
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => "https://api.rajaongkir.com/starter/cost",
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => "",
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => "POST",
-            CURLOPT_POSTFIELDS => "origin=" . $origin . "&destination=" . $destination . "&weight=" . $weight . "&courier=" . $courier,
-            CURLOPT_HTTPHEADER => array(
-                "content-type: application/x-www-form-urlencoded",
-                "key: " . env("API_RAJAONGKIR")
-            ),
-        ));
-        $response = curl_exec($curl);
-        $err = curl_error($curl);
-        curl_close($curl);
-        if ($err) {
-            return $err;
-        } else {
-            return $response;
-        }
-    }
-
-
-    function _ongkir_get($data)
-    {
-        $curl = curl_init();
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => "http://api.rajaongkir.com/starter/" . $data,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => "",
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => "GET",
-            CURLOPT_HTTPHEADER => array(
-                "key: " . env("API_RAJAONGKIR")
-            ),
-        ));
-        $response = curl_exec($curl);
-        $err = curl_error($curl);
-        curl_close($curl);
-        if ($err) {
-            return  $err;
-        } else {
-            return $response;
-        }
-    }
-
-
     public function province()
     {
-        $province = $this->_ongkir_get('province');
-        $data = json_decode($province, true);
-        header("Content-Type: application/json");
-        echo json_encode($data['rajaongkir']['results']);
+        $region = Region::where('name', 'Yangon')->first();
+        $provinces = collect();
+
+        if ($region) {
+            $provinces->push([
+                'province_id' => $region->id,
+                'province' => $region->name,
+            ]);
+        }
+
+        return response()->json($provinces);
     }
 
     public function city($province_id)
     {
-        if (!empty($province_id)) {
-            if (is_numeric($province_id)) {
-                $city = $this->_ongkir_get('city?province=' . $province_id);
-                $data = json_decode($city, true);
-                echo json_encode($data['rajaongkir']['results']);
-            } else {
-                abort(404);
-            }
-        } else {
+        if (empty($province_id) || !is_numeric($province_id)) {
             abort(404);
         }
+
+        $yangonId = Region::where('name', 'Yangon')->value('id');
+        if (!$yangonId || (int)$province_id !== (int)$yangonId) {
+            return response()->json([]);
+        }
+
+        $cities = Township::with('deliveryZone')
+            ->where('region_id', $province_id)
+            ->whereHas('deliveryZone', function ($query) {
+                $query->where('source', 'osrm_nominatim');
+            })
+            ->orderBy('name')
+            ->get()
+            ->map(function ($township) {
+                return [
+                    'city_id' => $township->id,
+                    'type' => 'Township',
+                    'city_name' => $township->name,
+                    'zone' => $township->deliveryZone->zone ?? null,
+                ];
+            })
+            ->values();
+
+        return response()->json($cities);
     }
 
 
     public function cost($origin, $destination, $quantity, $courier)
     {
-        $weight = (int)$quantity * 300; // 300 gram/pieces for every product
-        $price = $this->_ongkir_post($origin, $destination, $weight, $courier);
-        $data = json_decode($price, true);
-        echo json_encode($data['rajaongkir']["results"]);
+        if (!is_numeric($destination) || !is_numeric($quantity)) {
+            abort(404);
+        }
+
+        $yangonId = Region::where('name', 'Yangon')->value('id');
+        if (!$yangonId) {
+            return response()->json([
+                'shipping_cost' => 0,
+            ]);
+        }
+
+        $destinationId = (int)$destination;
+        $qty = (int)$quantity;
+
+        if ($qty <= 0) {
+            return response()->json([
+                'shipping_cost' => 0,
+            ]);
+        }
+
+        $zone = DeliveryZone::where('township_id', $destinationId)
+            ->where('source', 'osrm_nominatim')
+            ->whereHas('township', function ($query) use ($yangonId) {
+                $query->where('region_id', $yangonId);
+            })
+            ->first();
+
+        if ($zone) {
+            $shippingCost = $zone->base_fee + ($zone->fee_per_item * $qty);
+
+            return response()->json([
+                'shipping_cost' => $shippingCost,
+                'destination_township_id' => $destinationId,
+                'quantity' => $qty,
+                'currency' => 'MMK',
+                'zone' => $zone->zone,
+                'distance_km' => $zone->distance_km,
+                'duration_min' => $zone->duration_min,
+                'rules' => [
+                    'base_fee' => $zone->base_fee,
+                    'fee_per_item' => $zone->fee_per_item,
+                    'source' => $zone->source,
+                ],
+            ]);
+        }
+
+        return response()->json([
+            'shipping_cost' => 0,
+            'destination_township_id' => $destinationId,
+            'quantity' => $qty,
+            'currency' => 'MMK',
+            'zone' => null,
+            'distance_km' => null,
+            'duration_min' => null,
+            'message' => 'Shipping is unavailable for this township right now.',
+            'rules' => [
+                'base_fee' => 0,
+                'fee_per_item' => 0,
+                'source' => 'unavailable',
+            ],
+        ], 422);
     }
 }

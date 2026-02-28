@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Models\{Role, User};
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\{Auth, Hash};
@@ -25,13 +26,29 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
+            $user = Auth::user();
             $message = "Login success";
+
+            auditLog(
+                action: "auth.login_success",
+                description: "User logged in successfully",
+                entityType: "User",
+                entityId: $user->id,
+                meta: ["role_id" => $user->role_id]
+            );
 
             myFlasherBuilder(message: $message, success: true);
             return redirect('/home');
         }
 
         $message = "Wrong credential";
+        auditLog(
+            action: "auth.login_failed",
+            description: "Login failed with provided credentials",
+            entityType: "User",
+            entityId: null,
+            meta: ["email" => $request->email]
+        );
 
         myFlasherBuilder(message: $message, failed: true);
         return back();
@@ -48,10 +65,10 @@ class AuthController extends Controller
     {
         $validatedData = $request->validate([
             'fullname' => 'required|max:255',
-            'username' => 'required|max:15',
+            'username' => 'required|max:15|unique:users,username',
             'email' => 'required|email:rfc,dns|unique:users,email',
             'password' => 'required|confirmed|min:4',
-            'phone' => 'required|numeric',
+            'phone' => 'required|numeric|unique:users,phone',
             'gender' => 'required',
             'address' => 'required',
         ]);
@@ -62,18 +79,31 @@ class AuthController extends Controller
             "coupon" => 0,
             "point" => 0,
             'remember_token' => Str::random(30),
-            'role_id' => 2 // value 2 for customer role
+            'role_id' => Role::CUSTOMER_ID
         ]);
         
         try {
-            User::create($validatedData);
+            $user = User::create($validatedData);
             $message = "Congratulations, your account has been created!";
+            try {
+                auditLog(
+                    action: "auth.register",
+                    description: "New customer account registered",
+                    entityType: "User",
+                    entityId: $user->id,
+                    meta: ["role_id" => Role::CUSTOMER_ID]
+                );
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
 
             myFlasherBuilder(message: $message, success: true);
 
             return redirect('/auth/login');
-        } catch (\Illuminate\Database\QueryException $exception) {
-            return abort(500);
+        } catch (QueryException $exception) {
+            report($exception);
+            myFlasherBuilder(message: "Registration failed. Please check your information and try again.", failed: true);
+            return back()->withInput($request->except(['password', 'password_confirmation']));
         }
     }
 
@@ -81,10 +111,19 @@ class AuthController extends Controller
     public function logoutPost()
     {
         try {
+            $user = Auth::user();
             Auth::logout();
             request()->session()->invalidate();
             request()->session()->regenerateToken();
             $message = "Session ended, you logout <strong>successfully</strong>";
+            if ($user) {
+                auditLog(
+                    action: "auth.logout",
+                    description: "User logged out",
+                    entityType: "User",
+                    entityId: $user->id
+                );
+            }
 
             myFlasherBuilder(message: $message, success: true);
 

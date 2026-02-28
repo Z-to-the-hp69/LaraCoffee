@@ -1,7 +1,19 @@
 import { previewImage } from "./image_preview.js";
 
+const DEFAULT_PROOF_REL = "proof/fmg7fWMmb7mNvnHHA70IlRXxRF4wsD9J6dQAUZkV.png";
+
+const toStorageUrl = (path) => {
+    if (!path) return "/storage/" + DEFAULT_PROOF_REL;
+    if (typeof path !== "string") return "/storage/" + DEFAULT_PROOF_REL;
+    if (path.startsWith("http://") || path.startsWith("https://")) return path;
+    if (path.startsWith("/storage/")) return path;
+    if (path.startsWith("storage/")) return "/" + path;
+
+    return "/storage/" + path.replace(/^\/+/, "");
+};
+
 // modal order detail
-$("span.order-detail-link[title='order detail']").click(function (event) {
+$("[title='order detail'].order-detail-link").click(function (event) {
     setVisible("#loading", true);
     var id = $(this).attr("data-id");
 
@@ -50,7 +62,7 @@ $("span.order-detail-link[title='order detail']").click(function (event) {
             if (response["payment_id"] == 1) {
                 $("#transaction_doc_detail").attr(
                     "src",
-                    "/storage/" + response["transaction_doc"]
+                    toStorageUrl(response["transaction_doc"])
                 );
             }
 
@@ -68,7 +80,7 @@ $("span.order-detail-link[title='order detail']").click(function (event) {
             // transfer proof url
             $("#link_transfer_proof").attr(
                 "data-imageUrl",
-                "/storage/" + response["transaction_doc"]
+                toStorageUrl(response["transaction_doc"])
             );
 
             // reject order form
@@ -96,6 +108,10 @@ $("span.order-detail-link[title='order detail']").click(function (event) {
                     response["id"] +
                     "/" +
                     response["product_id"]
+            );
+            $("#form_archive_order").attr(
+                "action",
+                "/order/archive_order/" + response["id"]
             );
 
             // edit order
@@ -127,9 +143,8 @@ $("span.order-detail-link[title='order detail']").click(function (event) {
                 $("#row_bank").css("display", "table-row");
             }
 
-            // if order has been canceled by user
+            // customer can edit/cancel only while pending
             if (response["status_id"] == 5) {
-                console.log("benerkah");
                 $("#link_edit_order > button").css("display", "none");
                 $("#form_cancel_order > button").css("display", "none");
                 $("#message").css("display", "unset");
@@ -140,11 +155,48 @@ $("span.order-detail-link[title='order detail']").click(function (event) {
                 $("#form_cancel_order").css("display", "none");
                 $("#message").css("display", "unset");
                 $("#message").html("Order has been rejected by admin");
+            } else if (response["status_id"] != 2) {
+                $("#link_edit_order > button").css("display", "none");
+                $("#form_cancel_order > button").css("display", "none");
+                $("#message").css("display", "unset");
+                $("#message").html(
+                    "Order is already approved by admin and can no longer be canceled"
+                );
             } else {
                 // to restore undisplayed elements
                 $("#link_edit_order > button").css("display", "unset");
                 $("#form_cancel_order > button").css("display", "unset");
                 $("#message").css("display", "none");
+            }
+
+            // admin workflow actions
+            if ($("#form_approve_order").length) {
+                $("#admin_message").css("display", "none");
+                $("#admin_message").html("");
+                $("#link_reject_order").css("display", "unset");
+                $("#form_end_order").css("display", "unset");
+                $("#form_approve_order").css("display", "unset");
+                $("#form_archive_order").css("display", "none");
+
+                if (response["status_id"] == 5) {
+                    $("#link_reject_order").css("display", "none");
+                    $("#form_end_order").css("display", "none");
+                    $("#form_approve_order").css("display", "none");
+                    $("#form_archive_order").css("display", "unset");
+                    $("#admin_message").css("display", "unset");
+                    $("#admin_message").html(
+                        "Customer canceled this order. It is read-only; you can archive it."
+                    );
+                } else if (response["status_id"] == 2) {
+                    $("#form_end_order").css("display", "none");
+                } else if (response["status_id"] == 1) {
+                    $("#link_reject_order").css("display", "none");
+                    $("#form_approve_order").css("display", "none");
+                } else {
+                    $("#link_reject_order").css("display", "none");
+                    $("#form_end_order").css("display", "none");
+                    $("#form_approve_order").css("display", "none");
+                }
             }
 
             // considered the listener on reject order
@@ -176,21 +228,12 @@ $("a.uploadProof[title='Upload Transfer Proof']").click(function (event) {
                 "action",
                 "/order/upload_proof/" + response["id"]
             );
-            $("#old_image_proof").val(
-                "/storage/" + response["transaction_doc"]
-            );
+            $("#old_image_proof").val(response["transaction_doc"] || "");
 
-            $("#image_review_upload").attr(
-                "src",
-                response["transaction_doc"] !=
-                    "proof/fmg7fWMmb7mNvnHHA70IlRXxRF4wsD9J6dQAUZkV.png"
-                    ? "/storage/" + response["transaction_doc"]
-                    : "/storage/" +
-                          "proof/fmg7fWMmb7mNvnHHA70IlRXxRF4wsD9J6dQAUZkV.png"
-            );
+            $("#image_review_upload").attr("src", toStorageUrl(response["transaction_doc"]));
             $("#message_upload_proof").html(
-                $("#image_review_upload").attr("src") !=
-                    "/storage/proof/fmg7fWMmb7mNvnHHA70IlRXxRF4wsD9J6dQAUZkV.png"
+                response["transaction_doc"] &&
+                    response["transaction_doc"] !== DEFAULT_PROOF_REL
                     ? "image selected"
                     : "no selected image"
             );
@@ -219,10 +262,7 @@ $("#image_upload_proof").on("change", function () {
 });
 
 $("#form_upload_proof").submit(function (event) {
-    if (
-        $("#old_image_proof").val() != $("#image_upload_proof").val() &&
-        $("#image_upload_proof").val() != ""
-    ) {
+    if ($("#image_upload_proof").val() != "") {
         return;
     }
 
@@ -233,9 +273,10 @@ $("#form_upload_proof").submit(function (event) {
 });
 
 $("#link_transfer_proof").click(function () {
+    const imageUrl = $("#link_transfer_proof").attr("data-imageUrl");
     Swal.fire({
         title: "Transfer Proof",
-        imageUrl: $("#link_transfer_proof").attr("data-imageUrl"),
+        imageUrl: imageUrl,
         imageWidth: 600,
         imageHeight: 350,
         imageAlt: "Transfer Proof",
@@ -260,6 +301,54 @@ $("#button_cancel_order").click(function (e) {
             $("#OrderDetailModal").modal("hide");
 
             $("#form_cancel_order").submit();
+        } else if (result.isDismissed) {
+            Swal.fire("Action canceled", "", "info");
+        }
+    });
+});
+
+// cancel order [customer inline card action]
+$(".button-cancel-order-inline").click(function (e) {
+    e.preventDefault();
+    const form = $(this).closest("form");
+
+    Swal.fire({
+        title: "Cancel this order?",
+        text: "This can only be done before admin approval.",
+        icon: "question",
+        confirmButtonText: "Yes, cancel",
+        cancelButtonColor: "#d33",
+        showCancelButton: true,
+        confirmButtonColor: "#08a10b",
+        timer: 10000,
+    }).then((result) => {
+        if (result.isConfirmed) {
+            setVisible("#loading", true);
+            form.submit();
+        } else if (result.isDismissed) {
+            Swal.fire("Action canceled", "", "info");
+        }
+    });
+});
+
+// archive order [admin inline card action]
+$(".button-archive-order-inline").click(function (e) {
+    e.preventDefault();
+    const form = $(this).closest("form");
+
+    Swal.fire({
+        title: "Archive canceled order?",
+        text: "This will move it from Order Data to Order History.",
+        icon: "question",
+        confirmButtonText: "Archive",
+        cancelButtonColor: "#d33",
+        showCancelButton: true,
+        confirmButtonColor: "#08a10b",
+        timer: 10000,
+    }).then((result) => {
+        if (result.isConfirmed) {
+            setVisible("#loading", true);
+            form.submit();
         } else if (result.isDismissed) {
             Swal.fire("Action canceled", "", "info");
         }
@@ -308,6 +397,29 @@ $("#button_end_order").click(function (e) {
             $("#OrderDetailModal").modal("hide");
 
             $("#form_end_order").submit();
+        } else if (result.isDismissed) {
+            Swal.fire("Action canceled", "", "info");
+        }
+    });
+});
+
+// archive order [admin modal]
+$("#button_archive_order").click(function (e) {
+    e.preventDefault();
+    Swal.fire({
+        title: "Archive this order?",
+        text: "This canceled order will be moved to history.",
+        icon: "question",
+        confirmButtonText: "Archive",
+        cancelButtonColor: "#d33",
+        showCancelButton: true,
+        confirmButtonColor: "#08a10b",
+        timer: 10000,
+    }).then((result) => {
+        if (result.isConfirmed) {
+            setVisible("#loading", true);
+            $("#OrderDetailModal").modal("hide");
+            $("#form_archive_order").submit();
         } else if (result.isDismissed) {
             Swal.fire("Action canceled", "", "info");
         }

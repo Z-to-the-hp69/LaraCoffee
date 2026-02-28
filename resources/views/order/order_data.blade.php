@@ -15,21 +15,24 @@
 @endpush
 
 @section('content')
-<div class="container">
+<div class="container order-data-page">
 
   <!-- flasher -->
   @if(session()->has('message'))
   {!! session("message") !!}
   @endif
 
-  <div class="panel panel-default panel-order">
+  <div class="panel panel-default panel-order order-data-shell">
 
     @include('/partials/order/filter')
 
-    <div class="panel-body mt-3">
+    <div class="panel-body mt-3 order-data-body">
       @if (count($orders) > 0)
-
+      @if (auth()->user()->role_id == 1)
+      @include('/partials/order/order_lists_admin')
+      @else
       @include('/partials/order/order_lists')
+      @endif
 
       @else
 

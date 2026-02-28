@@ -1,0 +1,101 @@
+.product-edit-page {
+    --product-edit-border: rgba(91, 62, 45, 0.14);
+    --product-edit-soft: rgba(167, 121, 86, 0.08);
+}
+
+.product-edit-page .container-fluid {
+    background: transparent;
+}
+
+.product-edit-hero {
+    border-radius: 18px;
+    background: linear-gradient(130deg, rgba(255, 247, 238, 0.92), rgba(239, 215, 188, 0.62));
+}
+
+.product-edit-kicker {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+    font-size: 0.72rem;
+    color: var(--coffee-700);
+}
+
+.product-edit-title {
+    font-size: clamp(1.4rem, 2vw, 2rem);
+}
+
+.product-edit-subtitle {
+    color: rgba(46, 34, 25, 0.78);
+    max-width: 48rem;
+}
+
+.product-edit-role {
+    background: var(--leaf-500);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0.24rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.product-edit-card {
+    overflow: hidden;
+}
+
+.product-edit-preview {
+    border: 1px solid var(--product-edit-border);
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 14px;
+    padding: 1rem;
+}
+
+.product-edit-preview img {
+    width: 100%;
+    max-width: 300px;
+    display: block;
+    border-radius: 12px;
+    border: 1px solid rgba(91, 62, 45, 0.16);
+    background: #fff;
+    margin: 0 auto;
+    object-fit: cover;
+    aspect-ratio: 4/3;
+}
+
+.product-edit-meta {
+    border-top: 1px solid rgba(91, 62, 45, 0.12);
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    color: rgba(46, 34, 25, 0.8);
+    font-size: 0.86rem;
+}
+
+.product-edit-page .form-label {
+    font-weight: 600;
+    color: var(--coffee-900);
+}
+
+.product-edit-textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.product-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.product-edit-page .text-danger {
+    font-size: 0.82rem;
+}
+
+@media (max-width: 576px) {
+    .product-edit-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .product-edit-actions .btn {
+        width: 100%;
+    }
+}

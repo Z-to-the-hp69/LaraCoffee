@@ -124,7 +124,7 @@
                 <img id="image_product_detail" width="150px">
                 <span class="d-block my-2" style="font-size: 15px;" id="product_name_detail"></span>
                 <div class="d-flex justify-content-center align-items-cetner mb-3">
-                  <div>Total Harga: Rp.</div>
+                  <div>Total Harga: Ks</div>
                   <div style="margin-left:5px" id="total_price_detail"></div>
                 </div>
                 @if (auth()->user()->role_id == 2)
@@ -143,7 +143,7 @@
                 @if (auth()->user()->role_id == 1)
                 <div class="d-flex justify-content-center align-items-center">
                   <a id="link_reject_order" data-bs-dismiss="modal" data-bs-toggle="modal" href="#ModalRejectOrder"
-                    title="reject order"><button class="btn btn-outline-danger">reject</button></a>
+                    title="reject order"><button class="btn btn-outline-danger" id="button_reject_order_open">reject</button></a>
                   <form method="post" id="form_end_order" class="mx-2"> {{-- define form action using jquery --}}
                     @csrf
                     <button class="btn btn-outline-info" id="button_end_order">done</button>
@@ -152,7 +152,12 @@
                     @csrf
                     <button class="btn btn-outline-success" id="button_approve_order">approve</button>
                   </form>
+                  <form method="post" id="form_archive_order" class="ms-2"> {{-- define form action using jquery --}}
+                    @csrf
+                    <button class="btn btn-outline-secondary" id="button_archive_order">archive</button>
+                  </form>
                 </div>
+                <em id="admin_message" class="link-danger"></em>
                 @endif
 
 
