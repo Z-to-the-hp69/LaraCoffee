@@ -61,7 +61,7 @@ class ProductController extends Controller
             "discount" => "required|numeric|gte:0|lt:100",
             "orientation" => "required",
             "description" => "required",
-            "image" => "image|max:2048"
+            "image" => "image|max:5120"
         ]);
 
         if (!isset($validatedData["image"])) {
@@ -112,7 +112,7 @@ class ProductController extends Controller
             'price' => 'required|numeric|gt:0',
             'stock' => 'required|numeric|gt:0',
             'discount' => 'required|numeric|gte:0|lt:100',
-            'image' => 'image|file|max:2048'
+            'image' => 'image|file|max:5120'
         ];
 
 

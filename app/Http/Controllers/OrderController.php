@@ -467,6 +467,13 @@ class OrderController extends Controller
 
     public function endOrder(Order $order, Product $product)
     {
+        if ((int)$order->product_id !== (int)$product->id) {
+            $message = "Action failed: order and product do not match.";
+            myFlasherBuilder(message: $message, failed: true);
+
+            return redirect("/order/order_data");
+        }
+
         if ($order->status->order_status == "done") {
             $message = "The order has already succeded by admin!";
             myFlasherBuilder(message: $message, failed: true);
@@ -496,14 +503,16 @@ class OrderController extends Controller
         }
 
         $point_rules = [
-            "1" => 3,
-            "2" => 4,
-            "3" => 5
+            1 => 3,
+            2 => 4,
+            3 => 5,
         ];
 
         // add point to user
         $user = User::find($order->user_id);
-        $point_total = ($point_rules[$product->id] * (int)$order->quantity) + $user->point;
+        $point_per_unit = $point_rules[(int)$order->product_id] ?? 1;
+        $points_added = $point_per_unit * (int)$order->quantity;
+        $point_total = $points_added + (int)$user->point;
         $user->point = $point_total;
         $user->save();
 
@@ -524,7 +533,7 @@ class OrderController extends Controller
             entityId: $order->id,
             meta: [
                 "user_id" => $order->user_id,
-                "points_added" => $point_rules[$product->id] * (int)$order->quantity,
+                "points_added" => $points_added,
                 "transaction_id" => $transaction->id,
             ]
         );
@@ -562,7 +571,7 @@ class OrderController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'old_image_proof' => 'required',
-            'image_upload_proof' => 'required|image|file|max:2048',
+            'image_upload_proof' => 'required|image|file|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -657,7 +666,7 @@ class OrderController extends Controller
         ];
 
         if ($request->file("image_proof_edit")) {
-            $rules["image_proof_edit"] = "image|file|max:2048";
+            $rules["image_proof_edit"] = "image|file|max:5120";
         }
 
         $validatedData = $request->validate($rules, $message);

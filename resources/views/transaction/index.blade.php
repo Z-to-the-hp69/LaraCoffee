@@ -98,15 +98,24 @@ $netBalance = $totalIncome - $totalOutcome;
               @foreach ($transactions as $transaction)
               <tr>
                 <td>{{ ++$inc }}</td>
-                <td>{{ $transaction->category->category_name }}</td>
-                <td>{{ $transaction->description }}</td>
-                <td>{{ $transaction->income ? 'Ks ' . number_format($transaction->income) : '----' }}</td>
-                <td>{{ $transaction->outcome ? 'Ks ' . number_format($transaction->outcome) : '----' }}</td>
-                <td>{{ $transaction->created_at->format('d-m-Y') }}</td>
-                <td>{{ $transaction->updated_at->format('d-m-Y') }}</td>
+                <td><span class="transaction-title-pill">{{ $transaction->category->category_name }}</span></td>
+                <td class="transaction-description">{{ $transaction->description ?: '-' }}</td>
                 <td>
-                  <button class="btn btn-secondary button_edit_transaction" data-transactionId="{{ $transaction->id }}"
-                    data-isOutcome="{{ $transaction->outcome ? '1' : '0' }}"><i class="fas fa-solid fa-marker"></i>
+                  <span class="transaction-money {{ $transaction->income ? 'is-income' : 'is-empty' }}">
+                    {{ $transaction->income ? 'Ks ' . number_format($transaction->income) : '----' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="transaction-money {{ $transaction->outcome ? 'is-outcome' : 'is-empty' }}">
+                    {{ $transaction->outcome ? 'Ks ' . number_format($transaction->outcome) : '----' }}
+                  </span>
+                </td>
+                <td><span class="transaction-date">{{ $transaction->created_at->format('d M Y') }}</span></td>
+                <td><span class="transaction-date">{{ $transaction->updated_at->format('d M Y') }}</span></td>
+                <td>
+                  <button class="btn transaction-edit-btn button_edit_transaction"
+                    data-transactionId="{{ $transaction->id }}" data-isOutcome="{{ $transaction->outcome ? '1' : '0' }}">
+                    <i class="fas fa-solid fa-marker"></i>
                   </button>
                 </td>
               </tr>

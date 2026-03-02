@@ -1,11 +1,16 @@
 .transaction-page {
-    --transaction-border: rgba(91, 62, 45, 0.14);
-    --transaction-soft: rgba(167, 121, 86, 0.08);
+    --transaction-border: rgba(91, 62, 45, 0.16);
+    --transaction-soft: rgba(167, 121, 86, 0.1);
+    --transaction-paper: #fffdfa;
+    --transaction-ink: #2e2219;
+    --transaction-muted: rgba(46, 34, 25, 0.7);
 }
 
 .transaction-hero {
-    border-radius: 18px;
-    background: linear-gradient(130deg, rgba(255, 247, 238, 0.92), rgba(239, 215, 188, 0.62));
+    border: 1px solid rgba(91, 62, 45, 0.08);
+    border-radius: 20px;
+    background: linear-gradient(130deg, rgba(255, 249, 242, 0.92), rgba(241, 219, 194, 0.68));
+    box-shadow: 0 18px 32px rgba(29, 14, 6, 0.06);
 }
 
 .transaction-hero-top {
@@ -25,10 +30,11 @@
 
 .transaction-title {
     font-size: clamp(1.4rem, 2vw, 2rem);
+    color: var(--transaction-ink);
 }
 
 .transaction-subtitle {
-    color: rgba(46, 34, 25, 0.78);
+    color: var(--transaction-muted);
     max-width: 48rem;
 }
 
@@ -43,10 +49,11 @@
 }
 
 .transaction-stat-card {
-    background: rgba(255, 255, 255, 0.68);
+    background: rgba(255, 255, 255, 0.78);
     border: 1px solid var(--transaction-border);
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 0.95rem 1rem;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .transaction-stat-label {
@@ -56,7 +63,7 @@
 
 .transaction-stat-value {
     font-family: "Fraunces", serif;
-    color: var(--coffee-900);
+    color: var(--transaction-ink);
 }
 
 .transaction-stat-card.is-positive {
@@ -68,7 +75,23 @@
 }
 
 .transaction-table-card {
+    border: 1px solid rgba(91, 62, 45, 0.08);
+    border-radius: 20px;
     overflow: hidden;
+    box-shadow: 0 22px 44px rgba(32, 17, 8, 0.06);
+    background: var(--transaction-paper);
+}
+
+.transaction-table-card .card-header {
+    background: linear-gradient(180deg, rgba(255, 250, 245, 0.92), rgba(255, 255, 255, 0.98));
+    border-bottom: 1px solid rgba(91, 62, 45, 0.1);
+    padding: 0.95rem 1.25rem;
+    font-weight: 700;
+    color: var(--transaction-ink);
+}
+
+.transaction-table-card .card-body {
+    padding: 1rem 1.25rem 1.25rem;
 }
 
 .transaction-tools {
@@ -81,8 +104,14 @@
     gap: 0.55rem;
     border: 1px solid var(--transaction-border);
     border-radius: 999px;
-    padding: 0.42rem 0.85rem;
-    background: rgba(255, 255, 255, 0.85);
+    padding: 0.48rem 0.9rem;
+    background: #fff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.transaction-search-wrap:focus-within {
+    border-color: rgba(167, 112, 87, 0.62);
+    box-shadow: 0 0 0 3px rgba(167, 112, 87, 0.15);
 }
 
 .transaction-search-wrap i {
@@ -100,26 +129,73 @@
 }
 
 .transaction-table-wrap {
-    border: 1px solid rgba(91, 62, 45, 0.12);
-    border-radius: 14px;
-    overflow: hidden;
+    border: 1px solid rgba(91, 62, 45, 0.1);
+    border-radius: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: #fff;
+}
+
+.transaction-table.dataTable {
+    min-width: 1150px;
 }
 
 .transaction-table.dataTable thead th {
-    background: rgba(167, 121, 86, 0.14);
-    color: var(--coffee-900);
+    background: linear-gradient(180deg, #fff8f2 0%, #fef1e6 100%);
+    color: var(--transaction-ink);
     font-weight: 700;
-    border-bottom: 1px solid rgba(91, 62, 45, 0.2);
+    letter-spacing: 0.01em;
+    border-bottom: 1px solid rgba(91, 62, 45, 0.14);
+    padding: 0.82rem 0.75rem;
+    position: relative;
+    padding-right: 1.8rem;
+    cursor: pointer;
+}
+
+.transaction-table.dataTable thead .sorting,
+.transaction-table.dataTable thead .sorting_asc,
+.transaction-table.dataTable thead .sorting_desc {
+    background-image: none !important;
+}
+
+.transaction-table.dataTable thead .sorting::after,
+.transaction-table.dataTable thead .sorting_asc::after,
+.transaction-table.dataTable thead .sorting_desc::after {
+    position: absolute;
+    right: 0.62rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.72rem;
+    opacity: 0.55;
+}
+
+.transaction-table.dataTable thead .sorting::after {
+    content: "↕";
+}
+
+.transaction-table.dataTable thead .sorting_asc::after {
+    content: "▲";
+    opacity: 0.9;
+}
+
+.transaction-table.dataTable thead .sorting_desc::after {
+    content: "▼";
+    opacity: 0.9;
 }
 
 .transaction-table.dataTable tbody td {
-    color: rgba(46, 34, 25, 0.95);
-    border-bottom: 1px solid rgba(91, 62, 45, 0.08);
-    padding: 0.78rem 0.7rem;
+    color: rgba(46, 34, 25, 0.94);
+    border-bottom: 1px solid rgba(91, 62, 45, 0.06);
+    padding: 0.88rem 0.75rem;
+    vertical-align: middle;
+}
+
+.transaction-table.dataTable tbody tr:nth-child(2n) {
+    background: rgba(255, 252, 248, 0.65);
 }
 
 .transaction-table.dataTable tbody tr:hover {
-    background: rgba(167, 121, 86, 0.08);
+    background: rgba(167, 121, 86, 0.12);
 }
 
 .transaction-table-card .dataTables_wrapper .dataTables_length,
@@ -129,7 +205,200 @@
 
 .transaction-table-card .dataTables_wrapper .dataTables_info,
 .transaction-table-card .dataTables_wrapper .dataTables_paginate {
-    margin-top: 0.8rem;
+    margin-top: 1rem;
+    color: var(--transaction-muted);
+    font-size: 0.84rem;
+}
+
+.transaction-table-card .dataTables_wrapper .dataTables_paginate .paginate_button {
+    border-radius: 9px !important;
+    border: 1px solid rgba(91, 62, 45, 0.14) !important;
+    background: #fff !important;
+    color: var(--transaction-ink) !important;
+    min-width: 2rem;
+}
+
+.transaction-table-card .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+.transaction-table-card .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    background: rgba(167, 121, 86, 0.2) !important;
+    border-color: rgba(91, 62, 45, 0.18) !important;
+    color: #3b2415 !important;
+}
+
+.transaction-table .sorting_1 {
+    background: transparent !important;
+}
+
+.transaction-title-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid rgba(91, 62, 45, 0.14);
+    background: #fff8f2;
+    color: #633b23;
+    padding: 0.22rem 0.62rem;
+    font-size: 0.79rem;
+    font-weight: 600;
+}
+
+.transaction-description {
+    max-width: 280px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.transaction-money {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 0.2rem 0.62rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+    min-width: 106px;
+}
+
+.transaction-money.is-income {
+    color: #1e6438;
+    background: #e8f7ee;
+    border-color: #bfe6cb;
+}
+
+.transaction-money.is-outcome {
+    color: #8c2f2f;
+    background: #feecec;
+    border-color: #f7c5c5;
+}
+
+.transaction-money.is-empty {
+    color: #6c5a4d;
+    background: #f7f2ed;
+    border-color: #e4d8cc;
+}
+
+.transaction-date {
+    white-space: nowrap;
+    font-weight: 600;
+    color: #694430;
+}
+
+.transaction-edit-btn {
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid rgba(91, 62, 45, 0.2);
+    border-radius: 10px;
+    background: #fff;
+    color: #5f3a23;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.transaction-edit-btn:hover {
+    background: #f8e9dd;
+    color: #4a2a17;
+    border-color: rgba(91, 62, 45, 0.28);
+}
+
+.transaction-report-card {
+    border: 1px solid rgba(91, 62, 45, 0.08);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 18px 36px rgba(32, 17, 8, 0.05);
+    background: var(--transaction-paper);
+}
+
+.transaction-report-card .card-header {
+    background: linear-gradient(180deg, rgba(255, 250, 245, 0.92), rgba(255, 255, 255, 0.98));
+    border-bottom: 1px solid rgba(91, 62, 45, 0.1);
+    padding: 0.95rem 1.25rem;
+    font-weight: 700;
+    color: var(--transaction-ink);
+}
+
+.transaction-report-filter-body {
+    padding: 1.05rem 1.25rem 1.2rem;
+}
+
+.transaction-input {
+    border: 1px solid rgba(91, 62, 45, 0.18);
+    border-radius: 10px;
+}
+
+.transaction-input:focus {
+    border-color: rgba(167, 112, 87, 0.62);
+    box-shadow: 0 0 0 3px rgba(167, 112, 87, 0.15);
+}
+
+.transaction-filter-btn {
+    border-radius: 10px;
+}
+
+.transaction-report-table-wrap {
+    padding: 0;
+    overflow-x: auto;
+}
+
+.transaction-report-table {
+    margin: 0;
+    min-width: 820px;
+}
+
+.transaction-report-table thead th {
+    background: linear-gradient(180deg, #fff8f2 0%, #fef1e6 100%);
+    color: var(--transaction-ink);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border-bottom: 1px solid rgba(91, 62, 45, 0.14);
+    white-space: nowrap;
+}
+
+.transaction-report-table tbody td {
+    color: rgba(46, 34, 25, 0.94);
+    border-bottom: 1px solid rgba(91, 62, 45, 0.06);
+    padding: 0.88rem 0.75rem;
+    vertical-align: middle;
+}
+
+.transaction-report-table tbody tr:nth-child(2n) {
+    background: rgba(255, 252, 248, 0.65);
+}
+
+.transaction-report-table tbody tr:hover {
+    background: rgba(167, 121, 86, 0.1);
+}
+
+.transaction-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid rgba(91, 62, 45, 0.14);
+    background: #f8f1eb;
+    color: #5f3a23;
+    padding: 0.18rem 0.55rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.transaction-report-transactions-table td:nth-child(4),
+.transaction-report-transactions-table th:nth-child(4) {
+    min-width: 300px;
+}
+
+.transaction-table.dataTable thead th:nth-child(3),
+.transaction-table.dataTable tbody td:nth-child(3) {
+    min-width: 280px;
+}
+
+.transaction-table.dataTable thead th:nth-child(6),
+.transaction-table.dataTable thead th:nth-child(7),
+.transaction-table.dataTable tbody td:nth-child(6),
+.transaction-table.dataTable tbody td:nth-child(7) {
+    min-width: 125px;
 }
 
 @media (max-width: 992px) {
@@ -148,6 +417,11 @@
 
     .transaction-tools {
         width: 100%;
+    }
+
+    .transaction-table.dataTable thead th,
+    .transaction-table.dataTable tbody td {
+        white-space: nowrap;
     }
 }
 

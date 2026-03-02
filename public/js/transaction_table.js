@@ -1,8 +1,10 @@
 window.addEventListener("DOMContentLoaded", () => {
     const transactionTable = $("#transaction_table").dataTable({
+        order: [[5, "desc"]],
         columnDefs: [
             { orderable: false, targets: 7 },
             { className: "dt-center", targets: [0, 3, 4, 5, 6, 7] },
+            { className: "dt-body-left", targets: [1, 2] },
         ],
         lengthMenu: [
             [5, 10, 25, 50, 100, -1],

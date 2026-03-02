@@ -83,14 +83,22 @@ $activeFilter = request()->query('username', '');
                     <tbody>
                         @foreach ($customers as $row)
                         <tr>
-                            <td>{{ $row->fullname }}</td>
-                            <td>{{ $row->username }}</td>
-                            <td>{{ $row->email }}</td>
-                            <td>{{ $row->role->role_name }}</td>
-                            <td>{{ $row->gender == "M" ? "Male" : "Female" }}</td>
-                            <td>{{ $row->phone }}</td>
-                            <td>{{ $row->address }}</td>
-                            <td>{{ date('d-m-Y', strtotime($row->created_at)) }}</td>
+                            <td>
+                                <div class="customers-name">
+                                    <span class="customers-name-text">{{ $row->fullname }}</span>
+                                </div>
+                            </td>
+                            <td><span class="customers-username">{{ '@' . $row->username }}</span></td>
+                            <td><span class="customers-email">{{ $row->email }}</span></td>
+                            <td><span class="customers-badge customers-badge-role">{{ $row->role->role_name }}</span></td>
+                            <td>
+                                <span class="customers-badge {{ $row->gender == 'M' ? 'customers-badge-male' : 'customers-badge-female' }}">
+                                    {{ $row->gender == "M" ? "Male" : "Female" }}
+                                </span>
+                            </td>
+                            <td>{{ $row->phone ?: '-' }}</td>
+                            <td class="customers-address">{{ $row->address ?: '-' }}</td>
+                            <td><span class="customers-date">{{ date('d M Y', strtotime($row->created_at)) }}</span></td>
                         </tr>
                         @endforeach
                     </tbody>

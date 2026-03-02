@@ -2,7 +2,11 @@ window.addEventListener("DOMContentLoaded", () => {
     const initialSearch = $("#username").val() || "";
     const customerTable = $("#datatablesSimple").dataTable({
         oSearch: { sSearch: initialSearch },
-        columnDefs: [{ className: "dt-center", targets: "_all" }],
+        order: [[7, "desc"]],
+        columnDefs: [
+            { className: "dt-center", targets: [3, 4, 7] },
+            { className: "dt-body-left", targets: "_all" },
+        ],
         lengthMenu: [
             [5, 10, 25, 50, 100, -1],
             [5, 10, 25, 50, 100, "All"],

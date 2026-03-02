@@ -92,6 +92,9 @@
                                 <div class="card-body text-center product-card-body product-card-back-body">
                                     <h4 class="card-title product-card-title">{{ $row->product_name }}</h4>
                                     <div class="product-back-quickstats">
+                                        <div class="product-back-thumb">
+                                            <img src="{{ asset('storage/' . $row->image) }}" alt="{{ $row->product_name }}">
+                                        </div>
                                         <div class="quickstats-top">
                                             @if($row->is_archived)
                                             <span class="quick-pill is-archived">Archived</span>
@@ -104,10 +107,12 @@
 
                                         <div class="quickstats-grid">
                                             <div class="quickstats-item">
+                                                <span class="quickstats-icon"><i class="fa fa-cubes" aria-hidden="true"></i></span>
                                                 <span class="quickstats-label">Stock</span>
                                                 <strong class="quickstats-value">{{ number_format($row->stock) }} unit</strong>
                                             </div>
                                             <div class="quickstats-item">
+                                                <span class="quickstats-icon"><i class="fa fa-tag" aria-hidden="true"></i></span>
                                                 <span class="quickstats-label">Price</span>
                                                 <strong class="quickstats-value">Ks {{ number_format($finalPrice, 0) }}</strong>
                                             </div>
